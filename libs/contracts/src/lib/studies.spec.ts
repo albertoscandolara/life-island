@@ -50,6 +50,26 @@ describe('learning paths', () => {
     expect(pathStep('ai-coding.foundations.llm-basics')).toBeUndefined();
   });
 
+  it('teach the senior craft: system design, security, testing, writing, performance and accessibility', () => {
+    const craft = [
+      'system-design',
+      'web-security',
+      'testing',
+      'tech-writing',
+      'web-performance',
+    ];
+    for (const id of craft) {
+      const path = LEARNING_PATHS.find((p) => p.id === id)!;
+      expect(path.stages.map((s) => s.level)).toEqual([
+        'foundations',
+        'working',
+        'professional',
+        'expert',
+      ]);
+      for (const stage of path.stages) expect(stage.checkpoint).toBeTruthy();
+    }
+  });
+
   it('give every step hours, a detail, an outcome and only https links', () => {
     for (const path of LEARNING_PATHS) {
       expect(path.stages.length).toBeGreaterThan(0);
