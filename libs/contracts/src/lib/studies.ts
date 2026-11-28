@@ -4,6 +4,7 @@ import {
   PATH_ID_PATTERN,
   PATH_LEVELS,
   STUDY_TOPICS,
+  type PathLevel,
   type StudyTopic,
   type LearningPath,
 } from './studies-paths.js';
@@ -479,6 +480,91 @@ export const stepProgressRequestSchema = z.object({
 export type StepProgressRequest = z.input<typeof stepProgressRequestSchema>;
 
 // ---------------------------------------------------------------------------
+// Proof of skill: what you show for a stage's checkpoint
+// ---------------------------------------------------------------------------
+
+export const PROOF_KINDS = [
+  'project',
+  'pull-request',
+  'talk',
+  'write-up',
+  'at-work',
+  'other',
+] as const;
+export type ProofKind = (typeof PROOF_KINDS)[number];
+
+export const PROOF_KIND_LABELS: Record<ProofKind, string> = {
+  project: 'A project',
+  'pull-request': 'A pull request',
+  talk: 'A talk or a session',
+  'write-up': 'A write-up',
+  'at-work': 'Done at work',
+  other: 'Something else',
+};
+
+export const checkpointProofRequestSchema = z.object({
+  pathId,
+  stageId: z.string().trim().min(1).max(80),
+  kind: z.enum(PROOF_KINDS),
+  /** "MCP server for Life Island cars", "Talk: signals in our app". */
+  title: z.string().trim().min(2).max(200),
+  url: webUrl.nullable().optional(),
+  note: z.string().trim().max(1000).nullable().optional(),
+  doneOn: isoDate,
+});
+export type CheckpointProofRequest = z.input<
+  typeof checkpointProofRequestSchema
+>;
+
+export interface CheckpointProofDto {
+  id: string;
+  pathId: string;
+  stageId: string;
+  kind: ProofKind;
+  title: string;
+  url: string | null;
+  note: string | null;
+  doneOn: string;
+  createdAt: string;
+}
+
+export interface PathLevelsDto {
+  /** The highest level whose checkpoints, and every one below, are proven. */
+  reached: PathLevel | null;
+  /** Each stage with a level, in order, and whether it has a proof. */
+  stages: { stageId: string; level: PathLevel; proven: boolean }[];
+  /** The first stage without a proof: the checkpoint to work towards. */
+  nextStageId: string | null;
+}
+
+/** Where your proofs put you on a path's four levels. */
+export function pathLevels(
+  path: Pick<LearningPath, 'id' | 'stages'>,
+  proofs: readonly Pick<CheckpointProofDto, 'pathId' | 'stageId'>[],
+): PathLevelsDto {
+  const proven = new Set(
+    proofs.filter((p) => p.pathId === path.id).map((p) => p.stageId),
+  );
+  const stages = path.stages.flatMap((s) =>
+    s.level
+      ? [{ stageId: s.id, level: s.level, proven: proven.has(s.id) }]
+      : [],
+  );
+  let reached: PathLevel | null = null;
+  for (const level of PATH_LEVELS) {
+    const at = stages.filter((s) => s.level === level);
+    if (!at.length) continue;
+    if (!at.every((s) => s.proven)) break;
+    reached = level;
+  }
+  return {
+    reached,
+    stages,
+    nextStageId: path.stages.find((s) => !proven.has(s.id))?.id ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Learning paths: yours to add and change
 // ---------------------------------------------------------------------------
 
@@ -678,6 +764,8 @@ export interface StudiesOverviewDto {
   aiTeachBack: boolean;
   /** The recall questions of the steps you finished. */
   recall: StudyRecallDto;
+  /** What you showed for each checkpoint, newest first. */
+  proofs: CheckpointProofDto[];
   /** The reminder windows from Settings, in days. */
   reminderDays: StudyReminderDays;
   /**

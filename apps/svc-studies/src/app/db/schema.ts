@@ -24,6 +24,7 @@ import type {
   CourseStatus,
   PathStage,
   PathStatus,
+  ProofKind,
   RecallResult,
   StepStatus,
   StudyPlanOutput,
@@ -299,6 +300,24 @@ export const recallLearned = studies.table('recall_learned', {
   stepId: text('step_id').notNull(),
   learnedOn: date('learned_on').notNull(),
 });
+
+/** What you showed for a stage's checkpoint: a project, a PR, a talk. */
+export const checkpointProofs = studies.table(
+  'checkpoint_proofs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pathId: text('path_id').notNull(),
+    stageId: text('stage_id').notNull(),
+    kind: text('kind').$type<ProofKind>().notNull(),
+    title: text('title').notNull(),
+    url: text('url'),
+    note: text('note'),
+    doneOn: date('done_on').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index('checkpoint_proofs_path_idx').on(table.pathId)],
+);
+export type CheckpointProofRow = typeof checkpointProofs.$inferSelect;
 
 /**
  * svc-studies' copy of the settings it reads (AI switches, the weekly goal,

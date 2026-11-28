@@ -164,12 +164,13 @@
       ') }} } @else { Against each path's target date }
     </span>
   </button>
-  <button type="button" class="li-tile tile" (click)="setTab('courses')">
+  <button type="button" class="li-tile tile" (click)="setTab('skills')">
     <span class="li-tile__label">Proof of skill</span>
     <strong class="li-tile__value">{{ t.proof.total }}</strong>
     <span class="li-tile__hint"
-      >{{ t.proof.courses }} course{{ t.proof.courses === 1 ? '' : 's' }}
-      completed · {{ t.proof.certificates }} certificate{{ t.proof.certificates
+      >{{ t.proof.checkpoints }} checkpoint{{ t.proof.checkpoints === 1 ? '' :
+      's' }} proven · {{ t.proof.courses }} course{{ t.proof.courses === 1 ? ''
+      : 's' }} · {{ t.proof.certificates }} certificate{{ t.proof.certificates
       === 1 ? '' : 's' }} · {{ t.proof.thisYear }} this year</span
     >
   </button>
@@ -206,6 +207,12 @@
   (openPath)="openPath($event)"
   (changed)="load()"
   (failed)="failed($event)"
+/>
+} @case ('skills') {
+<studies-skills
+  [data]="data"
+  (openPath)="$event ? openPath($event) : setTab('paths')"
+  (changed)="load()"
 />
 } @case ('courses') {
 <studies-courses [data]="data" (changed)="load()" (failed)="failed($event)" />

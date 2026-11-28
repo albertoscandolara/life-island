@@ -1,6 +1,8 @@
 import { appSetting, isKnownSettingKey, requireAiTool } from './settings.js';
 import {
   certificationRequestSchema,
+  checkpointProofRequestSchema,
+  pathLevels,
   courseRequestSchema,
   STUDY_IDLE_DAYS_SETTING,
   STUDY_WEEKLY_GOAL_SETTING,
@@ -161,5 +163,54 @@ describe('studies settings', () => {
     const tool = requireAiTool('studies.study-coach');
     expect(tool.module).toBe('studies');
     expect(tool.where.path).toBe('/studies');
+  });
+});
+
+describe('proof of skill', () => {
+  const path = {
+    id: 'p',
+    stages: [
+      { id: 'a', title: 'A', goal: '', level: 'foundations', steps: [] },
+      { id: 'b', title: 'B', goal: '', level: 'working', steps: [] },
+      { id: 'c', title: 'C', goal: '', level: 'working', steps: [] },
+      { id: 'd', title: 'D', goal: '', level: 'expert', steps: [] },
+    ],
+  } as const;
+  const proof = (stageId: string, pathId = 'p') => ({ pathId, stageId });
+
+  it('reaches a level when every checkpoint up to it is proven', () => {
+    expect(pathLevels(path, []).reached).toBeNull();
+    expect(pathLevels(path, []).nextStageId).toBe('a');
+    expect(pathLevels(path, [proof('a'), proof('b')])).toMatchObject({
+      reached: 'foundations',
+      nextStageId: 'c',
+    });
+    expect(pathLevels(path, [proof('a'), proof('b'), proof('c')]).reached).toBe(
+      'working',
+    );
+    // A proof of a higher stage does not skip the ones below.
+    expect(pathLevels(path, [proof('d')]).reached).toBeNull();
+    expect(pathLevels(path, [proof('a', 'other')]).reached).toBeNull();
+  });
+
+  it('takes a proof with an https link and a date', () => {
+    const ok = checkpointProofRequestSchema.safeParse({
+      pathId: 'ai-coding',
+      stageId: 'agents',
+      kind: 'project',
+      title: 'My MCP server',
+      url: 'https://github.com/me/mcp',
+      doneOn: '2026-11-28',
+    });
+    expect(ok.success).toBe(true);
+    expect(
+      checkpointProofRequestSchema.safeParse({
+        pathId: 'ai-coding',
+        stageId: 'agents',
+        kind: 'trophy',
+        title: 'x',
+        doneOn: 'yesterday',
+      }).success,
+    ).toBe(false);
   });
 });

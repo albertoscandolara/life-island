@@ -31,9 +31,16 @@ import { duration, errorText, hours } from './labels';
 import { OverviewTab } from './overview-tab';
 import { PathsTab } from './paths-tab';
 import { PlatformsTab } from './platforms-tab';
+import { SkillsTab } from './skills-tab';
 import { studiesTiles } from './tiles';
 
-export const STUDIES_VIEWS = ['overview', 'paths', 'fresh', 'courses'] as const;
+export const STUDIES_VIEWS = [
+  'overview',
+  'paths',
+  'fresh',
+  'skills',
+  'courses',
+] as const;
 export type StudiesTab = (typeof STUDIES_VIEWS)[number];
 
 /**
@@ -63,6 +70,7 @@ const OLD_TABS: Record<string, { view: StudiesTab; block: string }> = {
     OverviewTab,
     PathsTab,
     PlatformsTab,
+    SkillsTab,
     UiAlert,
     UiButton,
     UiInfoGuide,
@@ -125,6 +133,7 @@ export class StudiesPage {
         icon: 'sparkles',
         count: scout || undefined,
       },
+      { id: 'skills', label: 'Skills', icon: 'shield' },
       {
         id: 'courses',
         label: 'Courses and exams',

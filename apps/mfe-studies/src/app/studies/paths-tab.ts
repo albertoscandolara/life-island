@@ -50,6 +50,7 @@ import { StudiesApi } from '../api/studies-api';
 import { PathEditor } from './path-editor';
 import { ScoutPanel } from './scout-panel';
 import { TeachBack } from './teach-back';
+import { ProofDialog, type ProofTarget } from './proof-dialog';
 import {
   dateText,
   duration,
@@ -78,6 +79,7 @@ interface BuilderAsk {
     PathEditor,
     ScoutPanel,
     TeachBack,
+    ProofDialog,
     UiAiBadge,
     UiAiPanel,
     UiAiStatus,
@@ -120,6 +122,13 @@ export class PathsTab {
   /** The step whose notes are open. */
   protected readonly notesOpen = signal<string | null>(null);
   protected readonly teachStep = signal<PathStep | null>(null);
+  protected readonly proofTarget = signal<ProofTarget | null>(null);
+
+  protected proofsOf(pathId: string, stageId: string) {
+    return this.data().proofs.filter(
+      (p) => p.pathId === pathId && p.stageId === stageId,
+    );
+  }
   protected readonly addOpen = signal(false);
   protected readonly editorOpen = signal(false);
   /** The path the editor changes; null writes a new one. */

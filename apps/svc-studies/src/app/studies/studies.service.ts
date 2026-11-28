@@ -27,6 +27,8 @@ import {
   type PathOutlineRequest,
   type PathProgressRequest,
   nextRecall,
+  type CheckpointProofDto,
+  type CheckpointProofRequest,
   type RecallAnswerRequest,
   type StepProgressRequest,
   type TeachBackDto,
@@ -56,6 +58,7 @@ import {
   pathProgress,
   scoutResources,
   scoutSteps,
+  checkpointProofs,
   recallCards,
   recallLearned,
   stepProgress,
@@ -65,6 +68,7 @@ import {
   type CertificationRow,
   type CourseRow,
   type StudyPlanRow,
+  type CheckpointProofRow,
   type StudySessionRow,
   type TrainingPlatformRow,
 } from '../db/schema.js';
@@ -160,6 +164,7 @@ export class StudiesService {
       learnedRows,
       aiRecall,
       aiTeachBack,
+      proofRows,
     ] = await Promise.all([
       this.db.select().from(trainingPlatforms).orderBy(trainingPlatforms.name),
       this.db.select().from(courses).orderBy(desc(courses.updatedAt)),
@@ -198,6 +203,13 @@ export class StudiesService {
       this.db.select({ n: sql<number>`count(*)::int` }).from(recallLearned),
       this.recall.quizUsesAi(),
       this.recall.teachBackUsesAi(),
+      this.db
+        .select()
+        .from(checkpointProofs)
+        .orderBy(
+          desc(checkpointProofs.doneOn),
+          desc(checkpointProofs.createdAt),
+        ),
     ]);
 
     const platformName = new Map(platformRows.map((p) => [p.id, p.name]));
@@ -276,6 +288,7 @@ export class StudiesService {
         ai: aiRecall,
         today,
       }),
+      proofs: proofRows.map(proofDto),
       reminderDays: settings.days,
       catalogue,
       templates: pathTemplates(catalogue),
@@ -703,6 +716,9 @@ export class StudiesService {
       await tx.delete(pathProgress).where(eq(pathProgress.pathId, pathId));
       await tx.delete(stepProgress).where(eq(stepProgress.pathId, pathId));
       await tx.delete(recallCards).where(eq(recallCards.pathId, pathId));
+      await tx
+        .delete(checkpointProofs)
+        .where(eq(checkpointProofs.pathId, pathId));
       await tx.delete(learningPaths).where(eq(learningPaths.id, pathId));
       if (curated) {
         await tx
@@ -780,6 +796,54 @@ export class StudiesService {
         );
       else await job;
     }
+  }
+
+  // ---- proof of skill ------------------------------------------------------
+
+  /** Adds what you showed for a stage's checkpoint. */
+  async addProof(request: CheckpointProofRequest): Promise<{ id: string }> {
+    const values = await this.proofValues(request);
+    const [row] = await this.db
+      .insert(checkpointProofs)
+      .values(values)
+      .returning({ id: checkpointProofs.id });
+    return row;
+  }
+
+  async updateProof(
+    id: string,
+    request: CheckpointProofRequest,
+  ): Promise<void> {
+    const values = await this.proofValues(request);
+    const rows = await this.db
+      .update(checkpointProofs)
+      .set(values)
+      .where(eq(checkpointProofs.id, id))
+      .returning({ id: checkpointProofs.id });
+    if (!rows.length) throw new NotFoundException('Proof not found');
+  }
+
+  async removeProof(id: string): Promise<void> {
+    const rows = await this.db
+      .delete(checkpointProofs)
+      .where(eq(checkpointProofs.id, id))
+      .returning({ id: checkpointProofs.id });
+    if (!rows.length) throw new NotFoundException('Proof not found');
+  }
+
+  private async proofValues(request: CheckpointProofRequest) {
+    const path = learningPath(request.pathId, await this.scout.catalogue());
+    if (!path?.stages.some((s) => s.id === request.stageId))
+      throw new NotFoundException('Stage not found');
+    return {
+      pathId: request.pathId,
+      stageId: request.stageId,
+      kind: request.kind,
+      title: request.title.trim(),
+      url: request.url?.trim() || null,
+      note: request.note?.trim() || null,
+      doneOn: request.doneOn,
+    };
   }
 
   // ---- recall and teach-back -------------------------------------------
@@ -1053,6 +1117,20 @@ function planDto(row: StudyPlanRow): StudyPlanDto {
     output: row.output,
     source: row.source,
     model: row.model,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function proofDto(row: CheckpointProofRow): CheckpointProofDto {
+  return {
+    id: row.id,
+    pathId: row.pathId,
+    stageId: row.stageId,
+    kind: row.kind,
+    title: row.title,
+    url: row.url,
+    note: row.note,
+    doneOn: row.doneOn,
     createdAt: row.createdAt.toISOString(),
   };
 }

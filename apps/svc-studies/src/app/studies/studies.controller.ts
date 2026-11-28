@@ -24,6 +24,7 @@ import {
   pathCreateRequestSchema,
   pathOutlineRequestSchema,
   pathProgressRequestSchema,
+  checkpointProofRequestSchema,
   recallAnswerRequestSchema,
   teachBackRequestSchema,
   type TeachBackDto,
@@ -218,6 +219,32 @@ export class StudiesController {
       stepId,
       parseOrThrow(stepProgressRequestSchema, body),
     );
+  }
+
+  // ---- proof of skill
+  @Post('proofs')
+  addProof(@Body() body: unknown): Promise<{ id: string }> {
+    return this.studies.addProof(
+      parseOrThrow(checkpointProofRequestSchema, body),
+    );
+  }
+
+  @Put('proofs/:id')
+  @HttpCode(204)
+  updateProof(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.studies.updateProof(
+      id,
+      parseOrThrow(checkpointProofRequestSchema, body),
+    );
+  }
+
+  @Delete('proofs/:id')
+  @HttpCode(204)
+  removeProof(@Param('id', new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.studies.removeProof(id);
   }
 
   /** Teach-back (AI tool): reviews a step you explained in your own words. */

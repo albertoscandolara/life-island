@@ -43,6 +43,13 @@
       "when": 1795857158309,
       "tag": "0005_recall-cards",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795857564447,
+      "tag": "0006_checkpoint-proofs",
+      "breakpoints": true
     }
   ]
 }

@@ -358,14 +358,45 @@
         }
       </ol>
       @if (stage.checkpoint) {
-      <div class="checkpoint" [class.checkpoint--done]="state === 'done'">
-        <ui-icon [name]="state === 'done' ? 'check' : 'shield'" [size]="16" />
+      <div
+        class="checkpoint"
+        [class.checkpoint--done]="proofsOf(path.id, stage.id).length"
+      >
+        <ui-icon
+          [name]="proofsOf(path.id, stage.id).length ? 'check' : 'shield'"
+          [size]="16"
+        />
         <div>
           <span class="label"
             >Checkpoint@if (stage.level) { · {{ levelLabels[stage.level] }}
             }</span
           >
           <p>{{ stage.checkpoint }}</p>
+          @for (proof of proofsOf(path.id, stage.id); track proof.id) {
+          <p class="checkpoint__proof li-small">
+            <ui-icon name="check" [size]="12" />
+            @if (safeUrl(proof.url); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer"
+              >{{ proof.title }}</a
+            >
+            } @else { {{ proof.title }} }
+            <button
+              type="button"
+              class="li-link"
+              (click)="proofTarget.set({ path, stageId: stage.id, proof })"
+            >
+              Change
+            </button>
+          </p>
+          }
+          <button
+            type="button"
+            class="li-link li-small"
+            (click)="proofTarget.set({ path, stageId: stage.id })"
+          >
+            {{ proofsOf(path.id, stage.id).length ? 'Add another proof' : 'Add
+            proof' }}
+          </button>
         </div>
       </div>
       }
@@ -508,6 +539,13 @@
     </li>
   </ul>
 </ui-dialog>
+
+<studies-proof-dialog
+  [target]="proofTarget()"
+  [open]="!!proofTarget()"
+  (openChange)="!$event && proofTarget.set(null)"
+  (saved)="changed.emit()"
+/>
 
 <studies-teach-back
   [step]="teachStep()"

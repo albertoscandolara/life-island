@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createServiceDb, type ServiceDb } from '@life-island/be-common';
-import { learningPath } from '@life-island/contracts';
+import { learningPath, pathLevels } from '@life-island/contracts';
 import type {
   StudiesAttentionDto,
   StudiesOverviewDto,
@@ -237,6 +237,59 @@ describe.skipIf(!configured)(
           })
         ).status,
       ).toBe(400);
+    });
+
+    it('keeps a proof for a checkpoint, and puts you on the path’s levels', async () => {
+      const added = await json<{ id: string }>('POST', '/proofs', {
+        pathId: 'ai-coding',
+        stageId: 'foundations',
+        kind: 'write-up',
+        title: `Prompts rewritten ${run}`,
+        url: 'https://example.com/prompts',
+        doneOn: localToday(),
+      });
+      expect(added.status).toBe(201);
+      created.push({ table: 'checkpoint_proofs', id: added.body.id });
+      let { body } = await json<StudiesOverviewDto>('GET', '/overview');
+      const mine = body.proofs.find((p) => p.id === added.body.id);
+      expect(mine).toMatchObject({ stageId: 'foundations', kind: 'write-up' });
+      const path = body.catalogue.find((p) => p.id === 'ai-coding');
+      if (path)
+        expect(pathLevels(path, body.proofs).reached).toBe('foundations');
+
+      expect(
+        (
+          await json('PUT', `/proofs/${added.body.id}`, {
+            pathId: 'ai-coding',
+            stageId: 'foundations',
+            kind: 'at-work',
+            title: 'Rewritten',
+            doneOn: localToday(),
+          })
+        ).status,
+      ).toBe(204);
+      ({ body } = await json<StudiesOverviewDto>('GET', '/overview'));
+      expect(body.proofs.find((p) => p.id === added.body.id)).toMatchObject({
+        kind: 'at-work',
+        url: null,
+      });
+      expect(
+        (
+          await json('POST', '/proofs', {
+            pathId: 'ai-coding',
+            stageId: 'no-such-stage',
+            kind: 'project',
+            title: 'Nope',
+            doneOn: localToday(),
+          })
+        ).status,
+      ).toBe(404);
+      expect((await json('DELETE', `/proofs/${added.body.id}`)).status).toBe(
+        204,
+      );
+      expect((await json('DELETE', `/proofs/${added.body.id}`)).status).toBe(
+        404,
+      );
     });
 
     it('tracks a course on a platform step and an exam', async () => {
