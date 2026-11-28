@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   CertificationRequest,
+  CheckpointProofRequest,
   OutlineDecisionRequest,
   ScoutResourceRequest,
   CourseRequest,
@@ -120,6 +121,18 @@ export class StudiesApi {
 
   setStep(stepId: string, request: StepProgressRequest): Observable<void> {
     return this.http.put<void>(`${STUDIES_API}/steps/${stepId}`, request);
+  }
+
+  addProof(request: CheckpointProofRequest): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${STUDIES_API}/proofs`, request);
+  }
+
+  updateProof(id: string, request: CheckpointProofRequest): Observable<void> {
+    return this.http.put<void>(`${STUDIES_API}/proofs/${id}`, request);
+  }
+
+  removeProof(id: string): Observable<void> {
+    return this.http.delete<void>(`${STUDIES_API}/proofs/${id}`);
   }
 
   answerRecall(id: string, request: RecallAnswerRequest): Observable<void> {

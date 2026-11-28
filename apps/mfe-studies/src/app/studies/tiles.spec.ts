@@ -58,10 +58,31 @@ describe('studiesTiles', () => {
     });
     expect(t.proof).toEqual({
       total: 2,
+      checkpoints: 0,
       courses: 1,
       certificates: 1,
       thisYear: 1,
     });
+  });
+
+  it('counts each checkpoint you proved once, in the proof of skill', () => {
+    const proof = (stageId: string, doneOn: string) => ({
+      pathId: 'ai-coding',
+      stageId,
+      doneOn,
+    });
+    const t = studiesTiles(
+      {
+        ...data,
+        proofs: [
+          proof('foundations', '2026-10-01'),
+          proof('foundations', '2026-10-02'),
+          proof('daily', '2025-05-01'),
+        ],
+      } as unknown as StudiesOverviewDto,
+      '2026-11-27',
+    );
+    expect(t.proof).toMatchObject({ total: 4, checkpoints: 2, thisYear: 2 });
   });
 
   it('moves across the year', () => {

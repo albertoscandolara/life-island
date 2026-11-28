@@ -1,0 +1,90 @@
+@let d = draft(); @let st = stage();
+<ui-dialog
+  [heading]="target()?.proof ? 'Change the proof' : 'Add a proof'"
+  [open]="open()"
+  (openChange)="open.set($event)"
+>
+  @if (st?.checkpoint) {
+  <p class="li-small li-muted">
+    <strong>{{ st?.title }}</strong> · {{ st?.checkpoint }}
+  </p>
+  }
+  <form class="li-form" (submit)="$event.preventDefault(); save()">
+    <label>
+      <span>What it is</span>
+      <select
+        class="ui-input"
+        (change)="set({ kind: $any($event.target).value })"
+      >
+        @for (k of kinds; track k) {
+        <option [value]="k" [selected]="d.kind === k">
+          {{ kindLabels[k] }}
+        </option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>When</span>
+      <input
+        class="ui-input"
+        type="date"
+        required
+        [value]="d.doneOn"
+        (input)="set({ doneOn: $any($event.target).value })"
+      />
+    </label>
+    <label class="li-form__wide">
+      <span>Title</span>
+      <input
+        class="ui-input"
+        required
+        minlength="2"
+        maxlength="200"
+        placeholder="MCP server for my cars data, talk on signals, ADR for the search feature"
+        [value]="d.title"
+        (input)="set({ title: $any($event.target).value })"
+      />
+    </label>
+    <label class="li-form__wide">
+      <span>Link</span>
+      <input
+        class="ui-input"
+        type="url"
+        maxlength="500"
+        placeholder="https://github.com/…"
+        [value]="d.url"
+        (input)="set({ url: $any($event.target).value })"
+      />
+    </label>
+    <label class="li-form__wide">
+      <span>What it shows</span>
+      <textarea
+        class="ui-input"
+        rows="3"
+        maxlength="1000"
+        placeholder="What you built or did, and what it proves you can do"
+        [value]="d.note"
+        (input)="set({ note: $any($event.target).value })"
+      ></textarea>
+    </label>
+    @if (error(); as e) {
+    <p class="li-form__wide li-warn li-small" role="alert">{{ e }}</p>
+    }
+    <div class="li-form__buttons">
+      @if (target()?.proof) {
+      <button
+        uiButton
+        variant="ghost"
+        type="button"
+        [disabled]="busy()"
+        (click)="remove()"
+      >
+        <ui-icon name="trash" [size]="16" /> Remove
+      </button>
+      }
+      <button uiButton type="submit" [loading]="busy()">
+        <ui-icon name="check" [size]="16" /> Save the proof
+      </button>
+    </div>
+  </form>
+</ui-dialog>

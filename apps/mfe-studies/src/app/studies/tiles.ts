@@ -20,6 +20,8 @@ export interface StudiesTiles {
   onTrack: { following: number; onTrack: number; behind: string[] };
   proof: {
     total: number;
+    /** Checkpoints you added a proof for. */
+    checkpoints: number;
     courses: number;
     certificates: number;
     thisYear: number;
@@ -48,6 +50,8 @@ export function studiesTiles(
   const year = today.slice(0, 4);
   const courses = data.courses.filter((c) => c.status === 'completed');
   const certificates = data.certifications.filter((c) => c.status === 'passed');
+  const proofs = data.proofs ?? [];
+  const checkpoints = new Set(proofs.map((p) => `${p.pathId}/${p.stageId}`));
   const nameOf = (id: string) =>
     learningPath(id, data.catalogue as readonly LearningPath[])?.name ?? id;
   return {
@@ -71,10 +75,16 @@ export function studiesTiles(
       behind: following.filter((p) => p.behind).map((p) => nameOf(p.pathId)),
     },
     proof: {
-      total: courses.length + certificates.length,
+      total: checkpoints.size + courses.length + certificates.length,
+      checkpoints: checkpoints.size,
       courses: courses.length,
       certificates: certificates.length,
       thisYear:
+        new Set(
+          proofs
+            .filter((p) => p.doneOn.startsWith(year))
+            .map((p) => `${p.pathId}/${p.stageId}`),
+        ).size +
         courses.filter((c) => c.completedOn?.startsWith(year)).length +
         certificates.filter((c) => c.obtainedOn?.startsWith(year)).length,
     },
