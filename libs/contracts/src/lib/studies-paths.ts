@@ -25,7 +25,7 @@ export type StudyTopic = (typeof STUDY_TOPICS)[number];
 export const STUDY_TOPIC_LABELS: Record<StudyTopic, string> = {
   ai: 'AI engineering',
   'ai-internals': 'AI internals',
-  frameworks: 'Frameworks',
+  frameworks: 'Web and frameworks',
   infrastructure: 'Infrastructure',
   leadership: 'Leadership',
   '3d': '3D',
@@ -1708,6 +1708,698 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
     ],
   },
 
+  // ---------------------------------------------------------- testing
+  {
+    id: 'testing',
+    topic: 'frameworks',
+    emblem: '🧪',
+    name: 'Testing strategy',
+    summary:
+      'From a good unit test to a suite you trust: what to test at each layer, integration with real dependencies, end-to-end and contract tests, then quality gates for a whole team.',
+    why: 'A suite you trust is what lets you change code fast, and what lets you accept code an agent wrote. Seniors are judged on the bugs that never shipped and on how quickly the team can refactor.',
+    level: 'beginner',
+    capstone:
+      'A written test strategy for Life Island (what each layer covers, what it costs, what runs on every pull request), with one contract test between the gateway and a service and a mutation score for one module.',
+    certifications: ['ISTQB Certified Tester, Foundation Level (optional)'],
+    stages: [
+      {
+        id: 'foundations',
+        title: 'Tests that are worth keeping',
+        goal: 'Write tests that fail for the right reason and read like a specification.',
+        level: 'foundations',
+        checkpoint:
+          'Ten tests of yours rewritten so each names one behaviour, tests it through the public API and fails with a message that says what broke.',
+        steps: [
+          {
+            id: 'testing.foundations.why',
+            title: 'What a test is for',
+            kind: 'learn',
+            hours: 4,
+            detail:
+              'Tests as a safety net for change, not a coverage number. Behaviour over implementation, the cost of brittle tests, test doubles and when a mock lies to you. Read the testing chapters of Software Engineering at Google.',
+            outcome:
+              'You can say why a given test is worth its maintenance cost, or delete it.',
+            resources: [
+              r(
+                'Software Engineering at Google, chapters 11 to 14',
+                'https://abseil.io/resources/swe-book',
+              ),
+              r(
+                'Testing Library, guiding principles',
+                'https://testing-library.com/docs/guiding-principles',
+              ),
+            ],
+          },
+          {
+            id: 'testing.foundations.unit',
+            title: 'Good unit tests with Vitest',
+            kind: 'practice',
+            hours: 5,
+            detail:
+              'Arrange, act, assert; one behaviour per test; names that read as sentences; fakes over mocks; no logic in tests. Practise on the pure functions of mfe-studies (tiles.ts, blocks.ts).',
+            outcome:
+              'Your tests survive a refactor that keeps the behaviour the same.',
+            resources: [
+              r('Vitest guide', 'https://vitest.dev/guide/'),
+              r('Angular, Testing', 'https://angular.dev/guide/testing'),
+            ],
+          },
+          {
+            id: 'testing.foundations.tdd',
+            title: 'Test first, on one small feature',
+            kind: 'build',
+            hours: 4,
+            detail:
+              'Red, green, refactor on a real feature: the test drives the shape of the code. Notice where it helps (edge cases, interfaces) and where it does not (exploration, UI layout).',
+            outcome:
+              'You know when writing the test first pays off, from your own experience.',
+            resources: [
+              r(
+                'Book: Growing Object-Oriented Software, Guided by Tests, Freeman and Pryce',
+                null,
+                false,
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'layers',
+        title: 'The right test at the right layer',
+        goal: 'Spread tests across unit, integration and end to end on purpose.',
+        level: 'working',
+        checkpoint:
+          'A map of one service of yours: each behaviour, the layer that tests it and why, with one integration test against a real database.',
+        steps: [
+          {
+            id: 'testing.layers.shapes',
+            title: 'Pyramid, trophy and what they really say',
+            kind: 'learn',
+            hours: 3,
+            detail:
+              'Many fast tests at the bottom, a few slow ones at the top, and the point both shapes make: confidence per second of run time. Read both articles and decide which fits a micro-frontend app.',
+            outcome:
+              'You can explain where a test belongs and defend it in a review.',
+            resources: [
+              r(
+                'Martin Fowler, The Practical Test Pyramid',
+                'https://martinfowler.com/articles/practical-test-pyramid.html',
+              ),
+              r(
+                'Kent C. Dodds, The Testing Trophy',
+                'https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications',
+              ),
+            ],
+          },
+          {
+            id: 'testing.layers.integration',
+            title: 'Integration tests with real dependencies',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'A real Postgres in a container instead of a mocked repository: migrations, isolated data per test, fast setup. Read studies.int.spec.ts, then write one for a module that has none.',
+            outcome:
+              'You catch the bugs that live between your code and the database.',
+            resources: [
+              r('Testcontainers', 'https://testcontainers.com/'),
+              r(
+                'Exercise: run npm run test:integration and read one suite',
+                null,
+              ),
+            ],
+          },
+          {
+            id: 'testing.layers.e2e',
+            title: 'End-to-end tests that do not flake',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'Playwright: locators by role, web-first assertions, no fixed waits, test data through the API, traces for failures. Cover one journey only: the one that would cost most if it broke.',
+            outcome: 'One end-to-end test that passes a hundred runs in a row.',
+            resources: [
+              r(
+                'Playwright, Getting started',
+                'https://playwright.dev/docs/intro',
+              ),
+              r(
+                'Playwright, Best practices',
+                'https://playwright.dev/docs/best-practices',
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'confidence',
+        title: 'Confidence beyond examples',
+        goal: 'Test the contracts between services and the cases you would not think of.',
+        level: 'professional',
+        checkpoint:
+          'A consumer-driven contract test between two services in CI, and a property-based test that found a bug you then fixed.',
+        steps: [
+          {
+            id: 'testing.confidence.contracts',
+            title: 'Contract tests between services',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'The consumer says what it needs, the provider proves it still gives it, without starting both. Compare with sharing zod schemas in libs/contracts: what each catches.',
+            outcome:
+              'A provider change that would break a consumer fails before it merges.',
+            resources: [r('Pact docs', 'https://docs.pact.io/')],
+          },
+          {
+            id: 'testing.confidence.properties',
+            title: 'Property-based and mutation testing',
+            kind: 'practice',
+            hours: 5,
+            detail:
+              'Properties generate the inputs you did not think of; mutation testing changes your code to see whether a test notices. Run both on one module and read the survivors.',
+            outcome:
+              'You measure the strength of a suite, not only its coverage.',
+            resources: [
+              r('fast-check', 'https://fast-check.dev/'),
+              r('Stryker Mutator', 'https://stryker-mutator.io/'),
+            ],
+          },
+          {
+            id: 'testing.confidence.load',
+            title: 'Performance and load tests',
+            kind: 'practice',
+            hours: 4,
+            detail:
+              'A baseline, a target (p95 latency, error rate), a script that ramps users and a threshold that fails the run. Load test one endpoint and find where it bends.',
+            outcome: 'You know the capacity of a service, in numbers.',
+            resources: [
+              r('Grafana k6 docs', 'https://grafana.com/docs/k6/latest/'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'strategy',
+        title: 'Quality for a team',
+        goal: 'Set how a team tests, and keep the suite fast and trusted.',
+        level: 'expert',
+        checkpoint:
+          'Your test strategy document, adopted by a team: the layers, the gates in CI, the flaky-test policy and how AI-written code is reviewed.',
+        steps: [
+          {
+            id: 'testing.strategy.gates',
+            title: 'Quality gates and a fast pipeline',
+            kind: 'build',
+            hours: 5,
+            detail:
+              'Run what the change affects (nx affected), in parallel, with a time budget; quarantine and fix flaky tests instead of retrying them; decide which checks block a merge.',
+            outcome: 'A pipeline that gives a trusted answer in minutes.',
+            resources: [
+              r(
+                'Nx, Run only tasks affected by a PR',
+                'https://nx.dev/docs/features/ci-features/affected',
+              ),
+            ],
+          },
+          {
+            id: 'testing.strategy.ai',
+            title: 'Testing in the age of coding agents',
+            kind: 'practice',
+            hours: 4,
+            detail:
+              'Agents write tests that pass and assert nothing. Review generated tests for real assertions, give agents the test command as their feedback loop, and keep the tests that define behaviour written or checked by a person.',
+            outcome:
+              'A team rule for what an agent may change in the tests, and what it may not.',
+            resources: [
+              r(
+                'Exercise: review the tests of the last three AI-assisted pull requests',
+                null,
+              ),
+            ],
+          },
+          {
+            id: 'testing.strategy.write',
+            title: 'Write the strategy down',
+            kind: 'practice',
+            hours: 4,
+            detail:
+              'One page: what each layer is for, the target run time, who owns flaky tests, what "done" means for a feature. Present it, take the objections, revise it.',
+            outcome: 'The team tests the same way without asking you.',
+            resources: [],
+          },
+        ],
+      },
+    ],
+  },
+
+  // ---------------------------------------------------- web performance
+  {
+    id: 'web-performance',
+    topic: 'frameworks',
+    emblem: '⚡',
+    name: 'Web performance and accessibility',
+    summary:
+      'Fast for everyone and usable by everyone: Core Web Vitals, rendering and loading, profiling, then WCAG, assistive technology and keeping both from regressing.',
+    why: 'Speed and accessibility are what users feel and what laws now ask for (the European Accessibility Act applies since June 2025). Few developers can measure either properly: being the one who can is a senior skill that shows.',
+    level: 'beginner',
+    capstone:
+      'One Life Island page made fast and accessible with numbers: Core Web Vitals before and after, a performance budget in CI, and an accessibility audit at WCAG 2.2 AA with every issue fixed or tracked.',
+    certifications: [
+      'IAAP CPACC, Certified Professional in Accessibility Core Competencies',
+      'IAAP WAS, Web Accessibility Specialist (after the path)',
+    ],
+    stages: [
+      {
+        id: 'foundations',
+        title: 'How the browser turns bytes into pixels',
+        goal: 'Know what makes a page slow, and who it locks out.',
+        level: 'foundations',
+        checkpoint:
+          'A Lighthouse and keyboard-only review of one of your pages, with the three worst problems explained in your own words.',
+        steps: [
+          {
+            id: 'web-performance.foundations.rendering',
+            title: 'Loading and rendering',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'The critical rendering path, render-blocking resources, the main thread, layout and paint, images and fonts, caching. The web.dev course is the reference.',
+            outcome:
+              'You can explain why a page is slow before you open a tool.',
+            resources: [
+              r(
+                'web.dev, Learn Performance',
+                'https://web.dev/learn/performance',
+              ),
+              r(
+                'MDN, Web performance',
+                'https://developer.mozilla.org/en-US/docs/Web/Performance',
+              ),
+            ],
+          },
+          {
+            id: 'web-performance.foundations.a11y',
+            title: 'Accessibility basics',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'Semantic HTML first, names and roles, focus and keyboard, colour contrast, forms and errors, motion. Then use one page with only the keyboard and with a screen reader.',
+            outcome: 'You see the barriers on a page, not only the design.',
+            resources: [
+              r(
+                'web.dev, Learn Accessibility',
+                'https://web.dev/learn/accessibility',
+              ),
+              r('NVDA screen reader (Windows)', 'https://www.nvaccess.org/'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'measure',
+        title: 'Measure, then fix',
+        goal: 'Find the real bottleneck with data, then remove it.',
+        level: 'working',
+        checkpoint:
+          'One page of yours where LCP, INP and CLS all pass, with a before-and-after trace that shows what you changed.',
+        steps: [
+          {
+            id: 'web-performance.measure.vitals',
+            title: 'Core Web Vitals',
+            kind: 'learn',
+            hours: 3,
+            detail:
+              'Largest Contentful Paint, Interaction to Next Paint, Cumulative Layout Shift: what each measures, the thresholds, and why field data beats a lab score.',
+            outcome: 'You know which number to move for which complaint.',
+            resources: [
+              r('web.dev, Web Vitals', 'https://web.dev/articles/vitals'),
+              r(
+                'web.dev, Interaction to Next Paint',
+                'https://web.dev/articles/inp',
+              ),
+            ],
+          },
+          {
+            id: 'web-performance.measure.profile',
+            title: 'Profile with DevTools',
+            kind: 'practice',
+            hours: 5,
+            detail:
+              'Record a trace, read the flame chart, find long tasks, layout thrashing and the request that blocks the rest. Then WebPageTest on a slow phone and a slow network.',
+            outcome:
+              'You can point at the line of code that makes a page slow.',
+            resources: [
+              r(
+                'Chrome DevTools, Performance panel',
+                'https://developer.chrome.com/docs/devtools/performance',
+              ),
+              r('WebPageTest', 'https://www.webpagetest.org/'),
+            ],
+          },
+          {
+            id: 'web-performance.measure.angular',
+            title: 'Fast Angular',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'OnPush and signals, deferrable views, lazy routes, image directive, bundle budgets, SSR and hydration. Apply two of them to a module of Life Island and measure.',
+            outcome: 'A smaller bundle and a faster page, with numbers.',
+            resources: [
+              r(
+                'Angular, Runtime performance',
+                'https://angular.dev/best-practices/runtime-performance',
+              ),
+              r(
+                'Angular, Deferrable views',
+                'https://angular.dev/guide/templates/defer',
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'inclusive',
+        title: 'Accessible by design',
+        goal: 'Build components that work for everyone, and prove it.',
+        level: 'professional',
+        checkpoint:
+          'A component of the design system (a dialog, tabs or a combobox) that follows the ARIA pattern, passes axe and works with a screen reader, with the tests that prove it.',
+        steps: [
+          {
+            id: 'web-performance.inclusive.wcag',
+            title: 'WCAG 2.2 for developers',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'The four principles, levels A and AA, the success criteria developers own and the new ones in 2.2 (focus not obscured, target size, dragging). What the European Accessibility Act asks of a product.',
+            outcome: 'You can audit a page against WCAG 2.2 AA.',
+            resources: [
+              r(
+                'W3C, WCAG overview',
+                'https://www.w3.org/WAI/standards-guidelines/wcag/',
+              ),
+              r(
+                'W3C, How to Meet WCAG (quick reference)',
+                'https://www.w3.org/WAI/WCAG22/quickref/',
+              ),
+            ],
+          },
+          {
+            id: 'web-performance.inclusive.patterns',
+            title: 'ARIA patterns for real components',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'No ARIA is better than bad ARIA. Build one widget from the APG patterns: roles, states, keyboard model and focus management, then test it with a screen reader.',
+            outcome:
+              'A complex component that a keyboard and a screen reader can use.',
+            resources: [
+              r(
+                'W3C, ARIA Authoring Practices Guide',
+                'https://www.w3.org/WAI/ARIA/apg/',
+              ),
+            ],
+          },
+          {
+            id: 'web-performance.inclusive.automate',
+            title: 'Automated accessibility checks',
+            kind: 'build',
+            hours: 3,
+            detail:
+              'axe in unit and end-to-end tests catches about a third of the issues; the rest needs a person. Add it to CI and write down what it cannot see.',
+            outcome: 'Accessibility regressions fail the build.',
+            resources: [r('axe-core', 'https://github.com/dequelabs/axe-core')],
+          },
+        ],
+      },
+      {
+        id: 'culture',
+        title: 'Keep it fast and inclusive',
+        goal: 'Make performance and accessibility part of how a team works.',
+        level: 'expert',
+        checkpoint:
+          'A performance budget and an accessibility gate running in CI for a team, and a short talk that explains them.',
+        steps: [
+          {
+            id: 'web-performance.culture.budgets',
+            title: 'Budgets and real-user monitoring',
+            kind: 'build',
+            hours: 5,
+            detail:
+              'Lighthouse CI with budgets on every pull request, field data from real users (the web-vitals library), alerts when the 75th percentile gets worse.',
+            outcome:
+              'A regression is caught the day it lands, not months later.',
+            resources: [
+              r(
+                'Lighthouse CI',
+                'https://github.com/GoogleChrome/lighthouse-ci',
+              ),
+              r(
+                'web-vitals library',
+                'https://github.com/GoogleChrome/web-vitals',
+              ),
+            ],
+          },
+          {
+            id: 'web-performance.culture.teach',
+            title: 'Teach it',
+            kind: 'practice',
+            hours: 4,
+            detail:
+              'Run a session for your team: a keyboard-only and screen-reader demo of your product, and a trace of its slowest page. Nothing convinces like watching it.',
+            outcome: 'The team cares because they saw it.',
+            resources: [],
+          },
+        ],
+      },
+    ],
+  },
+
+  // -------------------------------------------------------- web security
+  {
+    id: 'web-security',
+    topic: 'frameworks',
+    emblem: '🛡️',
+    name: 'Web security',
+    summary:
+      'Secure the apps you build: the attacks behind the OWASP Top 10, authentication done properly, the browser’s defences, your supply chain, then threat models and the security of AI features.',
+    why: 'Every web developer ships attack surface, and AI agents now write code and pull dependencies faster than anyone reviews them. The developer who can say what could go wrong, and stop it, is the one trusted with production.',
+    level: 'beginner',
+    capstone:
+      'A security review of Life Island: a threat model of the gateway and one service, the headers and CSP hardened, dependencies scanned in CI, and the prompt-injection risks of one AI tool written down with their mitigations.',
+    certifications: [
+      'PortSwigger Burp Suite Certified Practitioner (after the labs)',
+      'CompTIA Security+ (broad, entry level)',
+    ],
+    stages: [
+      {
+        id: 'foundations',
+        title: 'How web apps are attacked',
+        goal: 'Know the common attacks well enough to perform them in a lab.',
+        level: 'foundations',
+        checkpoint:
+          'Ten PortSwigger labs solved across injection, XSS, CSRF and access control, with a line each on the fix.',
+        steps: [
+          {
+            id: 'web-security.foundations.top10',
+            title: 'The OWASP Top 10',
+            kind: 'learn',
+            hours: 4,
+            detail:
+              'Broken access control, cryptographic failures, injection, insecure design, misconfiguration, vulnerable components, authentication failures, integrity failures, logging gaps, SSRF: what each looks like in code you write.',
+            outcome: 'You can name the risk behind a vulnerability report.',
+            resources: [
+              r('OWASP Top 10', 'https://owasp.org/www-project-top-ten/'),
+              r(
+                'MDN, Web security',
+                'https://developer.mozilla.org/en-US/docs/Web/Security',
+              ),
+            ],
+          },
+          {
+            id: 'web-security.foundations.labs',
+            title: 'Attack it yourself',
+            kind: 'practice',
+            hours: 10,
+            detail:
+              'The Web Security Academy: free, interactive labs with real vulnerable apps. Do the apprentice labs of SQL injection, XSS, CSRF, access control and authentication.',
+            outcome:
+              'You recognise an attack in a pull request because you have run it.',
+            resources: [
+              r(
+                'PortSwigger Web Security Academy',
+                'https://portswigger.net/web-security',
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'build',
+        title: 'Secure by default',
+        goal: 'Write the authentication, authorisation and browser defences right the first time.',
+        level: 'working',
+        checkpoint:
+          'Life Island’s headers rated A by an observatory scan, a strict CSP without unsafe-inline, and an authorisation test for every endpoint of one service.',
+        steps: [
+          {
+            id: 'web-security.build.auth',
+            title: 'Authentication and sessions',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'Passwords and hashing, sessions versus tokens, OAuth 2 and OpenID Connect flows (authorisation code with PKCE), passkeys. What the OAuth security best practice now forbids.',
+            outcome: 'You can choose and review an auth flow for a web app.',
+            resources: [
+              r(
+                'OWASP Cheat Sheet Series',
+                'https://cheatsheetseries.owasp.org/',
+              ),
+              r(
+                'RFC 9700, OAuth 2.0 Security Best Current Practice',
+                'https://datatracker.ietf.org/doc/html/rfc9700',
+              ),
+              r('passkeys.dev', 'https://passkeys.dev/'),
+            ],
+          },
+          {
+            id: 'web-security.build.access',
+            title: 'Authorisation in every endpoint',
+            kind: 'build',
+            hours: 5,
+            detail:
+              'Access checks on the server, by default, tested: deny unless allowed, check ownership of every id, never trust the front end. Add a guard test to one Nest service.',
+            outcome: 'No endpoint of yours returns data it should not.',
+            resources: [
+              r(
+                'OWASP ASVS, Application Security Verification Standard',
+                'https://owasp.org/www-project-application-security-verification-standard/',
+              ),
+            ],
+          },
+          {
+            id: 'web-security.build.browser',
+            title: 'The browser’s defences',
+            kind: 'build',
+            hours: 5,
+            detail:
+              'Content Security Policy, cookies with SameSite, HttpOnly and Secure, CORS, HSTS, Trusted Types, and how Angular sanitises templates. Harden the headers Caddy sends.',
+            outcome: 'An XSS bug in your app cannot steal a session.',
+            resources: [
+              r(
+                'Angular, Security',
+                'https://angular.dev/best-practices/security',
+              ),
+              r(
+                'MDN, Content Security Policy',
+                'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy',
+              ),
+              r(
+                'MDN HTTP Observatory',
+                'https://developer.mozilla.org/en-US/observatory',
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'supply-chain',
+        title: 'Your supply chain',
+        goal: 'Trust what you install and what your pipeline builds.',
+        level: 'professional',
+        checkpoint:
+          'A CI pipeline that scans dependencies and secrets, pins actions by hash, and produces a signed build with provenance.',
+        steps: [
+          {
+            id: 'web-security.supply-chain.deps',
+            title: 'Dependencies and secrets',
+            kind: 'build',
+            hours: 4,
+            detail:
+              'Lockfiles, npm audit and Dependabot, typosquatting and install scripts, secret scanning, rotating a leaked key. Ask before an agent adds a package.',
+            outcome:
+              'A malicious or vulnerable package does not reach production unnoticed.',
+            resources: [
+              r(
+                'GitHub, Code security',
+                'https://docs.github.com/en/code-security',
+              ),
+              r('OpenSSF Scorecard', 'https://scorecard.dev/'),
+            ],
+          },
+          {
+            id: 'web-security.supply-chain.slsa',
+            title: 'Build integrity',
+            kind: 'learn',
+            hours: 4,
+            detail:
+              'SLSA levels, provenance, signed artefacts, SBOMs, least-privilege tokens in CI, actions pinned by commit.',
+            outcome: 'You can show where every artefact you ship came from.',
+            resources: [r('SLSA', 'https://slsa.dev/')],
+          },
+        ],
+      },
+      {
+        id: 'design',
+        title: 'Security as design',
+        goal: 'Find the risks before the code exists, including in AI features.',
+        level: 'expert',
+        checkpoint:
+          'A threat model reviewed with your team, and an AI feature tested against prompt injection with the results written down.',
+        steps: [
+          {
+            id: 'web-security.design.threats',
+            title: 'Threat modelling',
+            kind: 'practice',
+            hours: 5,
+            detail:
+              'What are we building, what can go wrong, what are we doing about it, did we do a good job. Draw the data flow of one feature, mark the trust boundaries, use STRIDE to find threats.',
+            outcome: 'A habit of asking what could go wrong at design time.',
+            resources: [
+              r(
+                'Threat Modeling Manifesto',
+                'https://www.threatmodelingmanifesto.org/',
+              ),
+              r(
+                'OWASP, Threat modeling',
+                'https://owasp.org/www-community/Threat_Modeling',
+              ),
+            ],
+          },
+          {
+            id: 'web-security.design.ai',
+            title: 'Security of AI features',
+            kind: 'practice',
+            hours: 5,
+            detail:
+              'Prompt injection through documents and web pages, data that leaks into a prompt, an agent with too many tools, output used without checks. Try to break one AI tool of Life Island and fix what you find.',
+            outcome:
+              'You can design an AI feature that a hostile input cannot turn against its user.',
+            resources: [
+              r(
+                'OWASP Top 10 for LLM Applications',
+                'https://genai.owasp.org/llm-top-10/',
+              ),
+            ],
+          },
+          {
+            id: 'web-security.design.response',
+            title: 'When it happens anyway',
+            kind: 'learn',
+            hours: 3,
+            detail:
+              'Security logging that helps, a disclosure policy, an incident checklist: contain, rotate, tell, learn. A blameless write-up of a real or rehearsed incident.',
+            outcome: 'Your team knows what to do in the first hour.',
+            resources: [
+              r(
+                'OWASP, Logging cheat sheet',
+                'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html',
+              ),
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
   // -------------------------------------------------------- infrastructure
   {
     id: 'infrastructure',
@@ -1917,6 +2609,233 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
     ],
   },
 
+  // ---------------------------------------------------- system design
+  {
+    id: 'system-design',
+    topic: 'infrastructure',
+    emblem: '🏛️',
+    name: 'System design and software architecture',
+    summary:
+      'From clean modules to distributed systems: boundaries and trade-offs, data and consistency, scaling and reliability, then architecture decisions you can defend and lead.',
+    why: 'Code is what juniors are measured on; seniors are measured on the shape of the system and the decisions behind it. It is also the round every senior interview has, and the part an AI agent cannot decide for you.',
+    level: 'beginner',
+    capstone:
+      'The architecture of Life Island written up as a senior would: C4 diagrams, five architecture decision records, its failure modes and limits, and a design for running it for a thousand users.',
+    certifications: [
+      'AWS Certified Solutions Architect, Associate (optional)',
+      'iSAQB Certified Professional for Software Architecture, Foundation Level',
+    ],
+    stages: [
+      {
+        id: 'foundations',
+        title: 'Design at the scale of a codebase',
+        goal: 'Draw boundaries that make change cheap.',
+        level: 'foundations',
+        checkpoint:
+          'A C4 context and container diagram of a system you work on, and one module whose boundary you moved, with why.',
+        steps: [
+          {
+            id: 'system-design.foundations.modules',
+            title: 'Modules, coupling and cohesion',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'Deep modules with small interfaces, information hiding, dependencies that point inwards. Read A Philosophy of Software Design, then look at the Nx tags of Life Island: why apps never import apps.',
+            outcome:
+              'You can tell why a change touches ten files and how to make it touch one.',
+            resources: [
+              r(
+                'Book: A Philosophy of Software Design, John Ousterhout',
+                null,
+                false,
+              ),
+              r(
+                'Martin Fowler, Software architecture guide',
+                'https://martinfowler.com/architecture/',
+              ),
+            ],
+          },
+          {
+            id: 'system-design.foundations.diagrams',
+            title: 'Draw a system so others understand it',
+            kind: 'practice',
+            hours: 3,
+            detail:
+              'The C4 model: context, containers, components. Draw Life Island at the first two levels: the gateway, the services, their databases, the shell and its remotes.',
+            outcome: 'A diagram a new colleague understands in five minutes.',
+            resources: [r('The C4 model', 'https://c4model.com/')],
+          },
+        ],
+      },
+      {
+        id: 'data',
+        title: 'Data, the hard part',
+        goal: 'Choose how data is stored, moved and kept consistent.',
+        level: 'working',
+        checkpoint:
+          'A one-page comparison of two storage choices for a real feature, with the consistency it needs and the one you picked.',
+        steps: [
+          {
+            id: 'system-design.data.ddia',
+            title: 'Designing Data-Intensive Applications',
+            kind: 'learn',
+            hours: 20,
+            detail:
+              'The book every senior has read: storage engines, replication, partitioning, transactions, the trouble with distributed systems, batch and streams. One chapter a week, notes in this step.',
+            outcome:
+              'You can reason about replication lag, isolation levels and partitions.',
+            resources: [
+              r(
+                'Book: Designing Data-Intensive Applications, Martin Kleppmann',
+                null,
+                false,
+              ),
+              r('Jepsen, Consistency models', 'https://jepsen.io/consistency'),
+            ],
+          },
+          {
+            id: 'system-design.data.integration',
+            title: 'Services that talk',
+            kind: 'learn',
+            hours: 5,
+            detail:
+              'Synchronous calls and their failure chains, queues and events, idempotency, the outbox pattern, sagas. Life Island has one database per service: how would two of them share a change?',
+            outcome:
+              'You can pick between a call, an event and a shared table, and say what each costs.',
+            resources: [
+              r(
+                'microservices.io, Patterns',
+                'https://microservices.io/patterns/',
+              ),
+              r(
+                'Enterprise Integration Patterns',
+                'https://www.enterpriseintegrationpatterns.com/',
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'scale',
+        title: 'Scale and reliability',
+        goal: 'Design for load and for failure, with numbers.',
+        level: 'professional',
+        checkpoint:
+          'Three system design exercises done against the clock and out loud (requirements, estimates, design, bottlenecks), one of them reviewed by a senior.',
+        steps: [
+          {
+            id: 'system-design.scale.building-blocks',
+            title: 'The building blocks',
+            kind: 'learn',
+            hours: 8,
+            detail:
+              'Load balancers, caches and their invalidation, CDNs, queues, read replicas, sharding, rate limits, back-of-the-envelope estimates. The primer, then the cloud patterns catalogue.',
+            outcome:
+              'You can size a system on a napkin and name its bottleneck.',
+            resources: [
+              r(
+                'The System Design Primer',
+                'https://github.com/donnemartin/system-design-primer',
+              ),
+              r(
+                'Azure Architecture Center, Cloud design patterns',
+                'https://learn.microsoft.com/en-us/azure/architecture/patterns/',
+              ),
+            ],
+          },
+          {
+            id: 'system-design.scale.reliability',
+            title: 'Reliability engineering',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'SLIs, SLOs and error budgets, timeouts, retries with backoff, circuit breakers, graceful degradation, postmortems. The Google SRE book chapters on these.',
+            outcome:
+              'You design what happens when a dependency is slow, not only when it works.',
+            resources: [
+              r('Google SRE books', 'https://sre.google/books/'),
+              r(
+                'AWS Well-Architected Framework',
+                'https://aws.amazon.com/architecture/well-architected/',
+              ),
+            ],
+          },
+          {
+            id: 'system-design.scale.practice',
+            title: 'Design out loud',
+            kind: 'practice',
+            hours: 8,
+            detail:
+              'A URL shortener, a news feed, a rate limiter, a chat: forty-five minutes each, with a friend or recorded. Requirements first, numbers second, trade-offs always.',
+            outcome: 'Ready for the system design round of a senior interview.',
+            resources: [
+              r(
+                'Book: System Design Interview, Alex Xu (volumes 1 and 2)',
+                null,
+                false,
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'decide',
+        title: 'Architecture as decisions',
+        goal: 'Make, record and lead the decisions a system lives with.',
+        level: 'expert',
+        checkpoint:
+          'Five architecture decision records for real choices, and one design reviewed and accepted by your team after you took their objections.',
+        steps: [
+          {
+            id: 'system-design.decide.tradeoffs',
+            title: 'Trade-offs and fitness functions',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'Everything is a trade-off: name the qualities that matter (latency, cost, changeability), measure them, and protect them with automated checks such as the Nx module boundaries.',
+            outcome:
+              'You argue a design with the qualities it serves, not with taste.',
+            resources: [
+              r(
+                'Book: Fundamentals of Software Architecture, Richards and Ford',
+                null,
+                false,
+              ),
+            ],
+          },
+          {
+            id: 'system-design.decide.adr',
+            title: 'Architecture decision records',
+            kind: 'practice',
+            hours: 3,
+            detail:
+              'Context, decision, consequences, in one page, kept with the code. Write ADRs for five decisions already in Life Island (one database per service, module federation, the gateway).',
+            outcome:
+              'A record anyone can read to know why the system is as it is.',
+            resources: [
+              r('Architecture decision records', 'https://adr.github.io/'),
+            ],
+          },
+          {
+            id: 'system-design.decide.lead',
+            title: 'Lead a design',
+            kind: 'practice',
+            hours: 6,
+            detail:
+              'Write the design document for a feature that crosses services, ask for review from the people it affects, hold the discussion and record the outcome. The decision is yours to drive, not to make alone.',
+            outcome: 'A team that builds on a design you led.',
+            resources: [
+              r(
+                'Design docs at Google',
+                'https://www.industrialempathy.com/posts/design-docs-at-google/',
+              ),
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
   // ------------------------------------------------------------ leadership
   {
     id: 'leadership',
@@ -2113,6 +3032,187 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
               'Join an interview panel: a structured interview, the same questions for each candidate, notes written before the debrief.',
             outcome: 'Your first hiring decision, made fairly.',
             resources: [],
+          },
+        ],
+      },
+    ],
+  },
+
+  // ---------------------------------------------------- technical writing
+  {
+    id: 'tech-writing',
+    topic: 'leadership',
+    emblem: '✍️',
+    name: 'Technical writing and communication',
+    summary:
+      'Say it clearly, in writing and out loud: plain technical prose, docs people use, pull requests and reviews, design documents and postmortems, then talks and the updates leaders read.',
+    why: 'Past a certain level your influence travels in writing: a design doc decides more than a week of code, and a clear update is how leaders know what you did. It is also what you give an AI agent: a precise brief.',
+    level: 'beginner',
+    capstone:
+      'A documentation set for one Life Island module (a tutorial, a how-to, a reference and an explanation), one design document taken through review, and a fifteen-minute talk on it, recorded.',
+    certifications: [],
+    stages: [
+      {
+        id: 'foundations',
+        title: 'Clear technical prose',
+        goal: 'Write sentences a busy reader understands the first time.',
+        level: 'foundations',
+        checkpoint:
+          'Three pieces of your real writing (a README, a ticket, an email) rewritten to half their length with nothing lost, before and after kept in the notes.',
+        steps: [
+          {
+            id: 'tech-writing.foundations.course',
+            title: 'Technical Writing One and Two',
+            kind: 'learn',
+            hours: 6,
+            detail:
+              'Google’s free courses: short sentences, active voice, one idea per paragraph, lists and tables, audience first. Do the exercises on your own text.',
+            outcome: 'You cut a paragraph in half and it says more.',
+            resources: [
+              r(
+                'Google, Technical writing courses',
+                'https://developers.google.com/tech-writing',
+              ),
+              r(
+                'Google developer documentation style guide',
+                'https://developers.google.com/style',
+              ),
+            ],
+          },
+          {
+            id: 'tech-writing.foundations.structure',
+            title: 'Lead with the answer',
+            kind: 'practice',
+            hours: 3,
+            detail:
+              'The conclusion first, then the reasons, then the details: the pyramid principle. Rewrite your last three status messages so the first line is all a reader needs.',
+            outcome:
+              'People act on your messages without asking what you meant.',
+            resources: [
+              r('Book: The Pyramid Principle, Barbara Minto', null, false),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'docs',
+        title: 'Docs and code review',
+        goal: 'Write the docs and pull requests your team relies on.',
+        level: 'working',
+        checkpoint:
+          'Docs for one module arranged by the four Diátaxis kinds, and ten pull request descriptions and review comments a colleague calls clear.',
+        steps: [
+          {
+            id: 'tech-writing.docs.diataxis',
+            title: 'Four kinds of documentation',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'Tutorials, how-to guides, reference and explanation serve different needs; mixing them is why docs feel useless. Sort the docs/ folder of Life Island and fill one gap.',
+            outcome: 'Docs a newcomer finds their way through alone.',
+            resources: [
+              r('Diátaxis', 'https://diataxis.fr/'),
+              r('Write the Docs guide', 'https://www.writethedocs.org/guide/'),
+            ],
+          },
+          {
+            id: 'tech-writing.docs.review',
+            title: 'Pull requests and reviews',
+            kind: 'practice',
+            hours: 4,
+            detail:
+              'A description that says why, what and how it was tested; small changes; review comments that separate must from could, explain the reason and stay kind.',
+            outcome: 'Your pull requests merge faster and your reviews teach.',
+            resources: [
+              r(
+                'Google engineering practices, Code review',
+                'https://google.github.io/eng-practices/review/',
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'decisions',
+        title: 'Writing that decides',
+        goal: 'Use writing to make decisions and learn from incidents.',
+        level: 'professional',
+        checkpoint:
+          'One design document and one blameless postmortem of yours, each reviewed by at least two people, with what changed because of them.',
+        steps: [
+          {
+            id: 'tech-writing.decisions.design-doc',
+            title: 'Design documents',
+            kind: 'build',
+            hours: 6,
+            detail:
+              'Context, goals and non-goals, the design, alternatives considered, risks and open questions. The non-goals and the alternatives are where reviewers learn most.',
+            outcome:
+              'A design discussion that happens on paper, before the code.',
+            resources: [
+              r(
+                'Design docs at Google',
+                'https://www.industrialempathy.com/posts/design-docs-at-google/',
+              ),
+            ],
+          },
+          {
+            id: 'tech-writing.decisions.postmortem',
+            title: 'Blameless postmortems',
+            kind: 'practice',
+            hours: 3,
+            detail:
+              'A timeline, the impact, the causes (plural), what went well, the actions with owners. Write one for the last thing that broke, even a small one.',
+            outcome: 'Incidents that turn into fixes instead of blame.',
+            resources: [
+              r(
+                'Google SRE book, Postmortem culture',
+                'https://sre.google/sre-book/postmortem-culture/',
+              ),
+            ],
+          },
+          {
+            id: 'tech-writing.decisions.briefs',
+            title: 'Briefs for people and for agents',
+            kind: 'practice',
+            hours: 3,
+            detail:
+              'A good brief states the goal, the context, the constraints and what done looks like, for a colleague or a coding agent alike. Rewrite three of your agent prompts as briefs and compare the results.',
+            outcome: 'Work you hand off comes back right the first time.',
+            resources: [],
+          },
+        ],
+      },
+      {
+        id: 'influence',
+        title: 'Out loud and upwards',
+        goal: 'Explain technical work to any audience, in a room or in an update.',
+        level: 'expert',
+        checkpoint:
+          'A talk given to a team or a meetup, recorded, and a monthly update to leadership that they answered with a decision.',
+        steps: [
+          {
+            id: 'tech-writing.influence.talks',
+            title: 'Give a technical talk',
+            kind: 'practice',
+            hours: 8,
+            detail:
+              'One idea, a story with a problem and a turn, slides that support you instead of repeating you, three rehearsals out loud. Start with fifteen minutes for your team.',
+            outcome: 'You can explain your work to a room and enjoy it.',
+            resources: [r('speaking.io', 'https://speaking.io/')],
+          },
+          {
+            id: 'tech-writing.influence.upwards',
+            title: 'Write for leaders',
+            kind: 'practice',
+            hours: 3,
+            detail:
+              'What changed, what it means for the business, what you need from them, in five lines. Staff engineers lead with writing: read how they do it.',
+            outcome: 'Leaders know what your team did and what it needs.',
+            resources: [
+              r('StaffEng guides', 'https://staffeng.com/guides/'),
+              r('Book: The Staff Engineer’s Path, Tanya Reilly', null, false),
+            ],
           },
         ],
       },
