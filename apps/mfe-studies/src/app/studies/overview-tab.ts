@@ -41,7 +41,14 @@ import {
   today,
   TOPIC_COLORS,
 } from './labels';
-import { sessionMinutes, STUDY_TIMER_KEY, type RunningSession } from './timer';
+import {
+  FOCUS_LENGTHS,
+  focusLeft,
+  sessionMinutes,
+  STUDY_FOCUS_KEY,
+  STUDY_TIMER_KEY,
+  type RunningSession,
+} from './timer';
 import { upNext, type UpNextItem } from './up-next';
 
 interface SessionDraft {
@@ -108,10 +115,30 @@ export class OverviewTab {
     const r = this.running();
     return r ? Math.max(0, this.now() - r.startedAt) : 0;
   });
+  protected readonly focusLengths = FOCUS_LENGTHS;
+  /** Milliseconds left in the focus; null for an open session. */
+  protected readonly left = computed(() => {
+    const r = this.running();
+    return r ? focusLeft(r, this.now()) : null;
+  });
+  protected readonly focusDone = computed(() => this.left() === 0);
+  /** Percent of the focus gone by. */
+  protected readonly focusShare = computed(() => {
+    const r = this.running();
+    const left = this.left();
+    if (!r?.focusMinutes || left === null) return 0;
+    return Math.round(100 - (left / (r.focusMinutes * 60_000)) * 100);
+  });
+  private chimed = false;
 
   constructor() {
     const tick = setInterval(() => {
-      if (this.running()) this.now.set(Date.now());
+      if (!this.running()) return;
+      this.now.set(Date.now());
+      if (this.focusDone() && !this.chimed) {
+        this.chimed = true;
+        chime();
+      }
     }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }
@@ -172,11 +199,24 @@ export class OverviewTab {
       stepId: item.courseId ? null : item.stepId,
       courseId: item.courseId,
       startedAt: Date.now(),
+      focusMinutes: readFocus(),
     };
+    this.chimed = false;
     this.askDone.set(null);
     this.now.set(Date.now());
     this.running.set(session);
     writeTimer(session);
+  }
+
+  /** Sets the focus of the running session: 25 or 50 minutes from its start, or open. */
+  protected setFocus(minutes: number | null): void {
+    const r = this.running();
+    if (!r) return;
+    const session = { ...r, focusMinutes: minutes };
+    this.chimed = (focusLeft(session, Date.now()) ?? 1) === 0;
+    this.running.set(session);
+    writeTimer(session);
+    writeFocus(minutes);
   }
 
   protected cancel(): void {
@@ -327,5 +367,55 @@ function writeTimer(session: RunningSession | null): void {
     else localStorage.removeItem(STUDY_TIMER_KEY);
   } catch {
     // The timer still runs, it is only not kept across a reload.
+  }
+}
+
+function readFocus(): number | null {
+  try {
+    const value = Number(localStorage.getItem(STUDY_FOCUS_KEY));
+    return (FOCUS_LENGTHS as readonly number[]).includes(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeFocus(minutes: number | null): void {
+  try {
+    if (minutes) localStorage.setItem(STUDY_FOCUS_KEY, String(minutes));
+    else localStorage.removeItem(STUDY_FOCUS_KEY);
+  } catch {
+    // Only the choice for the next session is lost.
+  }
+}
+
+/** A soft two-note chime when a focus ends; silent where audio is blocked. */
+function chime(): void {
+  try {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [660, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.25);
+      gain.gain.exponentialRampToValueAtTime(
+        0.2,
+        ctx.currentTime + i * 0.25 + 0.02,
+      );
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        ctx.currentTime + i * 0.25 + 0.6,
+      );
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.25);
+      osc.stop(ctx.currentTime + i * 0.25 + 0.65);
+    });
+    setTimeout(() => void ctx.close(), 1500);
+  } catch {
+    // No sound: the timer still says the focus is done.
   }
 }

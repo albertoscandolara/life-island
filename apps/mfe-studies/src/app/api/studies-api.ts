@@ -14,6 +14,7 @@ import type {
   StepProgressRequest,
   StudiesOverviewDto,
   StudyPlanDto,
+  StudyBlocksRequest,
   StudyPlanRequest,
   StudySessionRequest,
   TeachBackDto,
@@ -121,6 +122,14 @@ export class StudiesApi {
 
   setStep(stepId: string, request: StepProgressRequest): Observable<void> {
     return this.http.put<void>(`${STUDIES_API}/steps/${stepId}`, request);
+  }
+
+  addBlocks(request: StudyBlocksRequest): Observable<{ ids: string[] }> {
+    return this.http.post<{ ids: string[] }>(`${STUDIES_API}/blocks`, request);
+  }
+
+  removeBlock(id: string): Observable<void> {
+    return this.http.delete<void>(`${STUDIES_API}/blocks/${id}`);
   }
 
   writeBrief(): Observable<{ id: string }> {

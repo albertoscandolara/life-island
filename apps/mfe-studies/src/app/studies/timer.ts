@@ -14,6 +14,20 @@ export interface RunningSession {
   courseId: string | null;
   /** Epoch milliseconds. */
   startedAt: number;
+  /** A focus length in minutes (25 or 50), or none for an open session. */
+  focusMinutes?: number | null;
+}
+
+/** The focus lengths you can pick for a session. */
+export const FOCUS_LENGTHS = [25, 50] as const;
+
+/** Where your last focus choice is kept, for the next session. */
+export const STUDY_FOCUS_KEY = 'studies.focus-minutes';
+
+/** Milliseconds left in the session's focus, or null for an open session. */
+export function focusLeft(session: RunningSession, now: number): number | null {
+  if (!session.focusMinutes) return null;
+  return Math.max(0, session.startedAt + session.focusMinutes * 60_000 - now);
 }
 
 /**

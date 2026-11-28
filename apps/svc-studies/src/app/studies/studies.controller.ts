@@ -25,6 +25,7 @@ import {
   pathOutlineRequestSchema,
   pathProgressRequestSchema,
   checkpointProofRequestSchema,
+  studyBlocksRequestSchema,
   recallAnswerRequestSchema,
   teachBackRequestSchema,
   type TeachBackDto,
@@ -219,6 +220,19 @@ export class StudiesController {
       stepId,
       parseOrThrow(stepProgressRequestSchema, body),
     );
+  }
+
+  // ---- study blocks
+  /** Puts study blocks in the Agenda, at their hour. */
+  @Post('blocks')
+  addBlocks(@Body() body: unknown): Promise<{ ids: string[] }> {
+    return this.studies.addBlocks(parseOrThrow(studyBlocksRequestSchema, body));
+  }
+
+  @Delete('blocks/:id')
+  @HttpCode(204)
+  removeBlock(@Param('id', new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.studies.removeBlock(id);
   }
 
   /** The weekly brief (AI tool): writes this week's now; it runs in the background. */

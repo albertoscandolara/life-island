@@ -340,6 +340,22 @@ export const studyBriefs = studies.table(
 );
 export type StudyBriefRow = typeof studyBriefs.$inferSelect;
 
+/** Study time you protect: shown in the Agenda (and your calendar feed) at its hour. */
+export const studyBlocks = studies.table(
+  'study_blocks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    date: date('date').notNull(),
+    time: text('time').notNull(),
+    minutes: integer('minutes').notNull(),
+    title: text('title').notNull(),
+    stepId: text('step_id'),
+    createdAt: createdAt(),
+  },
+  (table) => [index('study_blocks_date_idx').on(table.date)],
+);
+export type StudyBlockRow = typeof studyBlocks.$inferSelect;
+
 /**
  * svc-studies' copy of the settings it reads (AI switches, the weekly goal,
  * reminder windows), kept by its consumer of settings.changed@1.

@@ -23,7 +23,14 @@
     </li>
     }
   </ul>
-  } @if (plan.output.focus.length || plan.output.tips.length) {
+  }
+  <studies-blocks
+    [data]="data()"
+    [plan]="plan"
+    (changed)="changed.emit()"
+    (failed)="failed.emit($event)"
+  />
+  @if (plan.output.focus.length || plan.output.tips.length) {
   <details class="more">
     <summary class="li-link li-small">Why this plan: focus and tips</summary>
     @if (plan.output.focus.length) {

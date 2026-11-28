@@ -28,6 +28,8 @@ import {
   type PathProgressRequest,
   nextRecall,
   type CheckpointProofDto,
+  type StudyBlockDto,
+  type StudyBlocksRequest,
   type CheckpointProofRequest,
   type RecallAnswerRequest,
   type StepProgressRequest,
@@ -59,6 +61,7 @@ import {
   scoutResources,
   scoutSteps,
   checkpointProofs,
+  studyBlocks,
   recallCards,
   recallLearned,
   stepProgress,
@@ -69,6 +72,7 @@ import {
   type CourseRow,
   type StudyPlanRow,
   type CheckpointProofRow,
+  type StudyBlockRow,
   type StudySessionRow,
   type TrainingPlatformRow,
 } from '../db/schema.js';
@@ -154,6 +158,7 @@ export class StudiesService {
       aiTeachBack,
       proofRows,
       brief,
+      blockRows,
     ] = await Promise.all([
       this.db.select().from(trainingPlatforms).orderBy(trainingPlatforms.name),
       this.db.select().from(courses).orderBy(desc(courses.updatedAt)),
@@ -200,6 +205,11 @@ export class StudiesService {
           desc(checkpointProofs.createdAt),
         ),
       this.brief.status(),
+      this.db
+        .select()
+        .from(studyBlocks)
+        .where(gte(studyBlocks.date, today))
+        .orderBy(studyBlocks.date, studyBlocks.time),
     ]);
 
     const platformName = new Map(platformRows.map((p) => [p.id, p.name]));
@@ -280,6 +290,7 @@ export class StudiesService {
       }),
       proofs: proofRows.map(proofDto),
       brief,
+      blocks: blockRows.map(blockDto),
       reminderDays: settings.days,
       catalogue,
       templates: pathTemplates(catalogue),
@@ -294,12 +305,13 @@ export class StudiesService {
     today = localToday(),
   ): Promise<DeadlineDto[]> {
     const window = deadlineWindow(query, today);
-    const [platformRows, certificationRows, pathRows, catalogue] =
+    const [platformRows, certificationRows, pathRows, catalogue, blockRows] =
       await Promise.all([
         this.db.select().from(trainingPlatforms),
         this.db.select().from(certifications),
         this.db.select().from(pathProgress),
         this.scout.catalogue(),
+        this.db.select().from(studyBlocks),
       ]);
     const found: DeadlineDto[] = [];
     const add = (d: Omit<DeadlineDto, 'module'>) =>
@@ -354,6 +366,18 @@ export class StudiesService {
           date: p.targetOn,
           amount: null,
           path: pathLink(p.pathId),
+        });
+    for (const b of blockRows)
+      if (inDeadlineWindow(b.date, window))
+        add({
+          id: `block:${b.id}`,
+          kind: 'study-block',
+          title: `Study: ${b.title}`,
+          detail: `${b.minutes} min, protected for your studies`,
+          date: b.date,
+          time: b.time,
+          amount: null,
+          path: '/studies#studies-next',
         });
     return found;
   }
@@ -789,6 +813,33 @@ export class StudiesService {
     }
   }
 
+  // ---- study blocks --------------------------------------------------------
+
+  /** Puts study blocks in the Agenda: the week's plan, or one you add. */
+  async addBlocks(request: StudyBlocksRequest): Promise<{ ids: string[] }> {
+    const rows = await this.db
+      .insert(studyBlocks)
+      .values(
+        request.blocks.map((b) => ({
+          date: b.date,
+          time: b.time,
+          minutes: b.minutes,
+          title: b.title.trim(),
+          stepId: b.stepId?.trim() || null,
+        })),
+      )
+      .returning({ id: studyBlocks.id });
+    return { ids: rows.map((r) => r.id) };
+  }
+
+  async removeBlock(id: string): Promise<void> {
+    const rows = await this.db
+      .delete(studyBlocks)
+      .where(eq(studyBlocks.id, id))
+      .returning({ id: studyBlocks.id });
+    if (!rows.length) throw new NotFoundException('Study block not found');
+  }
+
   /** Writes this week's brief now (you asked for it). */
   writeBrief(): Promise<{ id: string }> {
     return this.brief.refresh();
@@ -1128,5 +1179,16 @@ function proofDto(row: CheckpointProofRow): CheckpointProofDto {
     note: row.note,
     doneOn: row.doneOn,
     createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function blockDto(row: StudyBlockRow): StudyBlockDto {
+  return {
+    id: row.id,
+    date: row.date,
+    time: row.time,
+    minutes: row.minutes,
+    title: row.title,
+    stepId: row.stepId,
   };
 }
