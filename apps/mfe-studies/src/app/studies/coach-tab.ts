@@ -20,13 +20,14 @@ import {
 } from '@life-island/design-system';
 import { AiTool } from '@life-island/settings-ui';
 import { StudiesApi } from '../api/studies-api';
+import { StudyBlocks } from './study-blocks';
 import { dateText, duration, errorText, numberOrNull } from './labels';
 
 /** Your week (AI tool studies.study-coach): the plan for this week, from what you recorded, and a question for the coach. */
 @Component({
   selector: 'studies-coach',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AiTool, UiAiPanel, UiAiStatus, UiButton, UiIcon],
+  imports: [AiTool, StudyBlocks, UiAiPanel, UiAiStatus, UiButton, UiIcon],
   templateUrl: './coach-tab.html',
   styleUrls: ['./blocks.css', './coach-tab.css'],
 })

@@ -117,7 +117,10 @@ export function buildEntries(input: {
         title: d.title,
         detail: d.detail,
         date: d.date,
-        time: null,
+        time:
+          typeof d.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)
+            ? d.time
+            : null,
         amount: d.amount,
         path: d.path,
         // Paid on its own (direct debit, card on file), or done as the area

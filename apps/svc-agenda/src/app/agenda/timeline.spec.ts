@@ -66,3 +66,27 @@ describe('dates a document closes', () => {
     expect(bill.proof).toBeNull();
   });
 });
+
+describe('area dates with a time', () => {
+  it('keep a valid time of day (a study block) and drop anything else', () => {
+    const [block, odd] = buildEntries({
+      today: '2026-11-16',
+      window: { from: '2026-09-01', to: '2026-12-31' },
+      deadlines: [
+        deadline({
+          id: 'block:1',
+          module: 'studies',
+          kind: 'study-block',
+          date: '2026-11-20',
+          time: '19:30',
+        }),
+        deadline({ id: 'odd', date: '2026-11-21', time: '25:99' }),
+      ],
+      items: [],
+      calendar: false,
+      handled: new Set(),
+    });
+    expect(block).toMatchObject({ kind: 'study-block', time: '19:30' });
+    expect(odd.time).toBeNull();
+  });
+});

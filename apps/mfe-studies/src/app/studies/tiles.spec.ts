@@ -2,7 +2,7 @@ import {
   LEARNING_PATHS,
   type StudiesOverviewDto,
 } from '@life-island/contracts';
-import { monthOf, studiesTiles } from './tiles';
+import { bestRun, monthOf, studiesTiles } from './tiles';
 import { sessionMinutes } from './timer';
 
 const path = (over: object) => ({
@@ -49,7 +49,7 @@ const data = {
 describe('studiesTiles', () => {
   it('compares this month with the last, and names the paths behind', () => {
     const t = studiesTiles(data, '2026-11-27');
-    expect(t.week).toEqual({ minutes: 150, goalMinutes: 300, share: 50 });
+    expect(t.week).toMatchObject({ minutes: 150, goalMinutes: 300, share: 50 });
     expect(t.steps).toEqual({ thisMonth: 1, lastMonth: 2, open: 25 });
     expect(t.onTrack).toEqual({
       following: 2,
@@ -83,6 +83,42 @@ describe('studiesTiles', () => {
       '2026-11-27',
     );
     expect(t.proof).toMatchObject({ total: 4, checkpoints: 2, thisYear: 2 });
+  });
+
+  it('shows the weekly streak: the last weeks, the run now and the best', () => {
+    const weeks = [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+    ].map((goalMet, i) => ({
+      weekStart: `w${i}`,
+      goalMet,
+      minutes: 0,
+      byTopic: {},
+    }));
+    const t = studiesTiles(
+      {
+        ...data,
+        stats: { ...data.stats, weeks, streakWeeks: 2 },
+      } as unknown as StudiesOverviewDto,
+      '2026-11-27',
+    );
+    expect(t.week.streak).toBe(2);
+    expect(t.week.best).toBe(3);
+    expect(t.week.recent).toHaveLength(8);
+    expect(t.week.recent.at(-1)).toEqual({
+      weekStart: 'w9',
+      met: false,
+      current: true,
+    });
+    expect(bestRun([])).toBe(0);
   });
 
   it('moves across the year', () => {

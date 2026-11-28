@@ -481,6 +481,37 @@ export const stepProgressRequestSchema = z.object({
 export type StepProgressRequest = z.input<typeof stepProgressRequestSchema>;
 
 // ---------------------------------------------------------------------------
+// Study blocks: time you protect in the Agenda
+// ---------------------------------------------------------------------------
+
+const blockTime = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 19:30');
+
+export const studyBlockSchema = z.object({
+  date: isoDate,
+  time: blockTime,
+  minutes: z.number().int().min(15).max(240),
+  /** What to study: the plan's line, or a step's title. */
+  title: z.string().trim().min(2).max(200),
+  stepId: z.string().trim().max(200).nullable().optional(),
+});
+
+export const studyBlocksRequestSchema = z.object({
+  blocks: z.array(studyBlockSchema).min(1).max(14),
+});
+export type StudyBlocksRequest = z.input<typeof studyBlocksRequestSchema>;
+
+export interface StudyBlockDto {
+  id: string;
+  date: string;
+  time: string;
+  minutes: number;
+  title: string;
+  stepId: string | null;
+}
+
+// ---------------------------------------------------------------------------
 // Proof of skill: what you show for a stage's checkpoint
 // ---------------------------------------------------------------------------
 
@@ -769,6 +800,8 @@ export interface StudiesOverviewDto {
   proofs: CheckpointProofDto[];
   /** This week in your topics: the weekly AI brief. */
   brief: StudyBriefStatusDto;
+  /** Study blocks from today on, in the Agenda. */
+  blocks: StudyBlockDto[];
   /** The reminder windows from Settings, in days. */
   reminderDays: StudyReminderDays;
   /**

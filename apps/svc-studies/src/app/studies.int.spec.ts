@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createServiceDb, type ServiceDb } from '@life-island/be-common';
 import { learningPath, pathLevels } from '@life-island/contracts';
 import type {
+  DeadlineDto,
   StudiesAttentionDto,
   StudiesOverviewDto,
   StudyPlanDto,
@@ -290,6 +291,39 @@ describe.skipIf(!configured)(
       expect((await json('DELETE', `/proofs/${added.body.id}`)).status).toBe(
         404,
       );
+    });
+
+    it('puts study blocks in the Agenda, at their hour', async () => {
+      const day = localToday();
+      const added = await json<{ ids: string[] }>('POST', '/blocks', {
+        blocks: [
+          { date: day, time: '19:30', minutes: 45, title: `MCP ${run}` },
+        ],
+      });
+      expect(added.status).toBe(201);
+      for (const id of added.body.ids)
+        created.push({ table: 'study_blocks', id });
+      const { body } = await json<StudiesOverviewDto>('GET', '/overview');
+      expect(body.blocks.find((b) => b.id === added.body.ids[0])).toMatchObject(
+        { time: '19:30', minutes: 45 },
+      );
+      const deadlines = await json<DeadlineDto[]>(
+        'GET',
+        `/deadlines?from=${day}&to=${day}`,
+      );
+      expect(
+        deadlines.body.find((d) => d.id === `block:${added.body.ids[0]}`),
+      ).toMatchObject({ kind: 'study-block', time: '19:30', date: day });
+      expect(
+        (
+          await json('POST', '/blocks', {
+            blocks: [{ date: day, time: '25:00', minutes: 45, title: 'x' }],
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (await json('DELETE', `/blocks/${added.body.ids[0]}`)).status,
+      ).toBe(204);
     });
 
     it('has no weekly brief without the Claude API, and says why', async () => {

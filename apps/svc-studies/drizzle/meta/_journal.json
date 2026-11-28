@@ -57,6 +57,13 @@
       "when": 1795857837374,
       "tag": "0007_weekly-brief",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795858120460,
+      "tag": "0008_study-blocks",
+      "breakpoints": true
     }
   ]
 }

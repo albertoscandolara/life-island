@@ -36,6 +36,8 @@ export interface DeadlineDto {
   title: string;
   detail: string | null;
   date: string;
+  /** A time of day, `HH:MM`, when the date has one (a study block). */
+  time?: string | null;
   amount: number | null;
   /** Where it is handled in the Life Island app, e.g. `/cars`. */
   path: string | null;

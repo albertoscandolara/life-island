@@ -51,7 +51,27 @@
 .timer__text {
   display: grid;
   flex: 1;
+  gap: var(--space-1);
   min-width: 0;
+}
+
+.timer__bar {
+  display: block;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+}
+
+.timer__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 1s linear;
+}
+
+.timer--done {
+  border-color: var(--tone-success);
 }
 
 .done-ask {

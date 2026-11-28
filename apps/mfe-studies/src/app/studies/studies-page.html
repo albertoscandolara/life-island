@@ -130,10 +130,26 @@
     <ui-progress-bar [value]="t.week.share" label="Weekly goal" />
     <span class="li-tile__hint">
       @if (t.week.minutes >= t.week.goalMinutes) { Goal reached } @else { {{
-      duration(t.week.goalMinutes - t.week.minutes) }} to go } @if
-      (data.stats.streakWeeks) { · {{ data.stats.streakWeeks }} week{{
-      data.stats.streakWeeks === 1 ? '' : 's' }} in a row }
+      duration(t.week.goalMinutes - t.week.minutes) }} to go }
     </span>
+    @if (t.week.recent.length) {
+    <span class="streak">
+      <span class="streak__weeks" aria-hidden="true">
+        @for (w of t.week.recent; track w.weekStart) {
+        <span
+          class="streak__week"
+          [class.streak__week--met]="w.met"
+          [class.streak__week--now]="w.current"
+        ></span>
+        }
+      </span>
+      <span class="li-tile__hint">
+        @if (t.week.streak) { {{ t.week.streak }} week{{ t.week.streak === 1 ?
+        '' : 's' }} in a row } @else { Reach the goal to start a streak } @if
+        (t.week.best > t.week.streak) { · best {{ t.week.best }} }
+      </span>
+    </span>
+    }
   </button>
   <button type="button" class="li-tile tile" (click)="setTab('paths')">
     <span class="li-tile__label">Steps done this month</span>

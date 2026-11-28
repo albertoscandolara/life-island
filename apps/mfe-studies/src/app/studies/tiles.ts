@@ -15,6 +15,12 @@ export interface StudiesTiles {
     goalMinutes: number;
     /** Percent of the goal, at most 100. */
     share: number;
+    /** Weeks in a row at the goal (this week counts once it is met). */
+    streak: number;
+    /** The longest run of weeks at the goal, in the weeks shown. */
+    best: number;
+    /** The last weeks, oldest first, the current one last: at the goal or not. */
+    recent: { weekStart: string; met: boolean; current: boolean }[];
   };
   steps: { thisMonth: number; lastMonth: number; open: number };
   onTrack: { following: number; onTrack: number; behind: string[] };
@@ -61,6 +67,13 @@ export function studiesTiles(
       share: goalMinutes
         ? Math.min(100, Math.round((s.weekMinutes / goalMinutes) * 100))
         : 0,
+      streak: s.streakWeeks,
+      best: bestRun(s.weeks ?? []),
+      recent: (s.weeks ?? []).slice(-8).map((w, i, all) => ({
+        weekStart: w.weekStart,
+        met: w.goalMet,
+        current: i === all.length - 1,
+      })),
     },
     steps: {
       thisMonth: done.filter((st) => (st.doneOn ?? '').startsWith(month))
@@ -89,4 +102,15 @@ export function studiesTiles(
         certificates.filter((c) => c.obtainedOn?.startsWith(year)).length,
     },
   };
+}
+
+/** The longest run of weeks in a row that met the goal. */
+export function bestRun(weeks: readonly { goalMet: boolean }[]): number {
+  let best = 0;
+  let run = 0;
+  for (const w of weeks) {
+    run = w.goalMet ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
 }

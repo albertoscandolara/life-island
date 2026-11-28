@@ -1,10 +1,49 @@
 <!-- Study now: the session being timed, on top while it runs. -->
 @if (running(); as r) {
-<div class="timer li-block" role="status" aria-live="polite">
-  <span class="timer__clock">{{ clock(elapsed()) }}</span>
+<div
+  class="timer li-block"
+  [class.timer--done]="focusDone()"
+  role="status"
+  aria-live="polite"
+>
+  <span class="timer__clock"
+    >@if (left() !== null) { {{ clock(left()!) }} } @else { {{ clock(elapsed())
+    }} }</span
+  >
   <div class="timer__text">
-    <span class="li-muted li-small">Studying now</span>
+    <span class="li-muted li-small">
+      @if (focusDone()) { Focus done: take five minutes, then go on or stop and
+      log } @else if (left() !== null) { Focus, {{ r.focusMinutes }} min · {{
+      clock(elapsed()) }} so far } @else { Studying now }
+    </span>
     <strong>{{ r.title }}</strong>
+    @if (left() !== null) {
+    <span class="timer__bar" aria-hidden="true"
+      ><span [style.width.%]="focusShare()"></span
+    ></span>
+    }
+  </div>
+  <div class="li-chips" role="group" aria-label="Focus length">
+    @for (m of focusLengths; track m) {
+    <button
+      type="button"
+      class="li-chip"
+      [class.li-chip--on]="r.focusMinutes === m"
+      [attr.aria-pressed]="r.focusMinutes === m"
+      (click)="setFocus(m)"
+    >
+      {{ m }} min
+    </button>
+    }
+    <button
+      type="button"
+      class="li-chip"
+      [class.li-chip--on]="!r.focusMinutes"
+      [attr.aria-pressed]="!r.focusMinutes"
+      (click)="setFocus(null)"
+    >
+      Open
+    </button>
   </div>
   <div class="li-actions">
     <button uiButton type="button" [loading]="busy()" (click)="stop()">

@@ -31,3 +31,30 @@
   display: block;
   scroll-margin-top: var(--space-12);
 }
+
+/* ---- the weekly streak, in the This week tile -------------------------- */
+.streak {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.streak__weeks {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.streak__week {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.streak__week--met {
+  border-color: var(--tone-success);
+  background: var(--tone-success);
+}
+
+.streak__week--now:not(.streak__week--met) {
+  border-style: dashed;
+}
