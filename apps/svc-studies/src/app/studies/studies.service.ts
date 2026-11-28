@@ -87,23 +87,10 @@ import { RecallCoach } from './recall-coach.js';
 import { findStep, firstDue, recallStatus, stepMaterial } from './recall.js';
 import { ResourceScout } from './resource-scout.js';
 import { StudyCoach } from './study-coach.js';
+import { localToday } from './today.js';
+import { WeeklyBrief } from './weekly-brief.js';
 
-/** Today in the time zone the app runs in (SETTINGS_TIMEZONE, else Rome). */
-export function localToday(
-  timeZone = process.env['SETTINGS_TIMEZONE'] || 'Europe/Rome',
-  now = new Date(),
-): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(now);
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-}
+export { localToday } from './today.js';
 
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
 
@@ -117,6 +104,7 @@ export class StudiesService {
     @Inject(ResourceScout) private readonly scout: ResourceScout,
     @Inject(PathBuilder) private readonly builder: PathBuilder,
     @Inject(RecallCoach) private readonly recall: RecallCoach,
+    @Inject(WeeklyBrief) private readonly brief: WeeklyBrief,
   ) {}
 
   private get db() {
@@ -165,6 +153,7 @@ export class StudiesService {
       aiRecall,
       aiTeachBack,
       proofRows,
+      brief,
     ] = await Promise.all([
       this.db.select().from(trainingPlatforms).orderBy(trainingPlatforms.name),
       this.db.select().from(courses).orderBy(desc(courses.updatedAt)),
@@ -210,6 +199,7 @@ export class StudiesService {
           desc(checkpointProofs.doneOn),
           desc(checkpointProofs.createdAt),
         ),
+      this.brief.status(),
     ]);
 
     const platformName = new Map(platformRows.map((p) => [p.id, p.name]));
@@ -289,6 +279,7 @@ export class StudiesService {
         today,
       }),
       proofs: proofRows.map(proofDto),
+      brief,
       reminderDays: settings.days,
       catalogue,
       templates: pathTemplates(catalogue),
@@ -796,6 +787,11 @@ export class StudiesService {
         );
       else await job;
     }
+  }
+
+  /** Writes this week's brief now (you asked for it). */
+  writeBrief(): Promise<{ id: string }> {
+    return this.brief.refresh();
   }
 
   // ---- proof of skill ------------------------------------------------------

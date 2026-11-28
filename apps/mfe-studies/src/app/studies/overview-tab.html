@@ -158,6 +158,17 @@
   }
 </ui-card>
 
+@if (data().brief.latest || data().brief.ai) {
+<span id="studies-brief" class="anchor li-block">
+  <studies-brief
+    [data]="data()"
+    (changed)="changed.emit()"
+    (failed)="failed.emit($event)"
+    (openPath)="openPath.emit($event)"
+  />
+</span>
+}
+
 <div class="li-grid">
   <span id="studies-week" class="anchor">
     <studies-coach

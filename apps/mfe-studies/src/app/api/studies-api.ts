@@ -123,6 +123,10 @@ export class StudiesApi {
     return this.http.put<void>(`${STUDIES_API}/steps/${stepId}`, request);
   }
 
+  writeBrief(): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${STUDIES_API}/briefs`, {});
+  }
+
   addProof(request: CheckpointProofRequest): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`${STUDIES_API}/proofs`, request);
   }

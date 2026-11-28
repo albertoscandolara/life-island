@@ -29,6 +29,7 @@ import {
 import { StudiesApi } from '../api/studies-api';
 import { CoachTab } from './coach-tab';
 import { RecallBlock } from './recall-block';
+import { BriefBlock } from './brief-block';
 import type { StudiesTab } from './studies-page';
 import {
   dateText,
@@ -61,6 +62,7 @@ interface SessionDraft {
   imports: [
     CoachTab,
     RecallBlock,
+    BriefBlock,
     UiBadge,
     UiButton,
     UiCard,

@@ -66,7 +66,7 @@ export function seenUrls(notes: string): Set<string> {
   return new Set((notes.match(/https:\/\/[^\s)\]>"'`]+/g) ?? []).map(sameUrl));
 }
 
-function sameUrl(url: string): string {
+export function sameUrl(url: string): string {
   return url
     .replace(/[.,;:]+$/, '')
     .replace(/\/+$/, '')

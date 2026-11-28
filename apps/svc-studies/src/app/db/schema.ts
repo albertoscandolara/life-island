@@ -25,6 +25,7 @@ import type {
   PathStage,
   PathStatus,
   ProofKind,
+  StudyBriefItemDto,
   RecallResult,
   StepStatus,
   StudyPlanOutput,
@@ -318,6 +319,26 @@ export const checkpointProofs = studies.table(
   (table) => [index('checkpoint_proofs_path_idx').on(table.pathId)],
 );
 export type CheckpointProofRow = typeof checkpointProofs.$inferSelect;
+
+/** The weekly AI brief: what changed this week in the topics you follow. */
+export const studyBriefs = studies.table(
+  'study_briefs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** The Monday of the week it covers. */
+    weekOf: date('week_of').notNull(),
+    status: text('status').$type<'running' | 'done' | 'error'>().notNull(),
+    items: jsonb('items').$type<StudyBriefItemDto[]>().notNull().default([]),
+    model: text('model'),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [index('study_briefs_week_idx').on(table.weekOf)],
+);
+export type StudyBriefRow = typeof studyBriefs.$inferSelect;
 
 /**
  * svc-studies' copy of the settings it reads (AI switches, the weekly goal,

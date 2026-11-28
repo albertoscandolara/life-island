@@ -1,0 +1,79 @@
+@let b = brief(); @let l = latest();
+<ui-ai-panel
+  [kind]="l ? 'result' : 'tool'"
+  heading="This week in your topics"
+  [state]="b.running ? 'working' : 'idle'"
+>
+  <li-ai-tool uiAiPanelActions toolId="studies.weekly-brief" [compact]="true" />
+
+  @if (l) {
+  <p class="brief__when li-small li-muted">
+    Week of {{ dateText(l.weekOf) }} @if (!current()) { · last week’s brief }
+  </p>
+  @if (!l.items.length) {
+  <p class="li-small">Nothing that matters changed in your topics that week.</p>
+  } @else {
+  <ul class="brief">
+    @for (item of l.items; track $index) {
+    <li class="brief__item">
+      <p class="brief__head">
+        <ui-badge tone="neutral">{{ kindLabels[item.kind] }}</ui-badge>
+        <strong>
+          @if (safeUrl(item.url); as url) {
+          <a [href]="url" target="_blank" rel="noopener noreferrer"
+            >{{ item.title }} <ui-icon name="external" [size]="12"
+          /></a>
+          } @else { {{ item.title }} }
+        </strong>
+        @if (pathName(item); as name) {
+        <span class="li-small li-muted">{{ name }}</span>
+        }
+      </p>
+      <p class="li-small">{{ item.whatChanged }}</p>
+      @if (item.why) {
+      <p class="li-small li-muted">{{ item.why }}</p>
+      }
+      <div class="brief__try">
+        <span class="li-small"><strong>Try:</strong> {{ item.action }}</span>
+        @if (item.pathId) {
+        <button
+          type="button"
+          class="li-link li-small"
+          (click)="openPath.emit(item.pathId)"
+        >
+          @if (stepTitle(item); as step) { Open “{{ step }}” } @else { Open the
+          path }
+        </button>
+        }
+      </div>
+    </li>
+    }
+  </ul>
+  } } @else {
+  <p class="li-small">
+    Once a week Claude searches what changed in the topics of the paths you
+    follow, and writes a short brief with one thing to try for each.
+  </p>
+  }
+
+  <div class="li-actions brief__actions">
+    @if (b.running) {
+    <ui-ai-status state="working">Searching this week…</ui-ai-status>
+    } @else if (!current() && b.ai && following()) {
+    <button
+      uiButton
+      variant="secondary"
+      size="sm"
+      type="button"
+      [loading]="busy()"
+      (click)="write()"
+    >
+      <ui-icon name="sparkles" [size]="14" /> Write this week’s brief
+    </button>
+    } @else if (!b.ai) {
+    <ui-ai-status state="off">Off: no weekly brief.</ui-ai-status>
+    } @else if (!following()) {
+    <span class="li-small li-muted">Follow a path to get a brief.</span>
+    }
+  </div>
+</ui-ai-panel>

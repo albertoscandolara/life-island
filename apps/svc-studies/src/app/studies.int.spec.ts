@@ -292,6 +292,14 @@ describe.skipIf(!configured)(
       );
     });
 
+    it('has no weekly brief without the Claude API, and says why', async () => {
+      const { body } = await json<StudiesOverviewDto>('GET', '/overview');
+      expect(body.brief).toMatchObject({ ai: false, running: false });
+      const res = await json<{ message: string }>('POST', '/briefs', {});
+      expect(res.status).toBe(503);
+      expect(res.body.message).toMatch(/ANTHROPIC_API_KEY|Settings/);
+    });
+
     it('tracks a course on a platform step and an exam', async () => {
       const course = await json<{ id: string }>('POST', '/courses', {
         title: `Claude Code in Action ${run}`,
