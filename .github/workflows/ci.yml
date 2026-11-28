@@ -57,7 +57,11 @@ jobs:
       - run: npx nx format:check
       - run: npx nx sync:check
       - run: npm run lint:styles
-      - run: npx nx affected -t lint build typecheck
+      - run: npx nx affected -t lint typecheck
+      # One build at a time: Native Federation loads ES modules through
+      # require(), and with several builds in parallel Node 22 can crash
+      # (v8::Module::IsGraphAsync) on a different remote each run.
+      - run: npx nx affected -t build --parallel=1
       - run: npx nx affected -t test --exclude='svc-*,be-common'
 
       - name: Save Nx cache
