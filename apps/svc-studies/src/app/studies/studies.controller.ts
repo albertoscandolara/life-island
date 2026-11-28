@@ -221,6 +221,13 @@ export class StudiesController {
     );
   }
 
+  /** The weekly brief (AI tool): writes this week's now; it runs in the background. */
+  @Post('briefs')
+  @HttpCode(202)
+  writeBrief(): Promise<{ id: string }> {
+    return this.studies.writeBrief();
+  }
+
   // ---- proof of skill
   @Post('proofs')
   addProof(@Body() body: unknown): Promise<{ id: string }> {

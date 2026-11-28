@@ -226,7 +226,8 @@ export class StudiesPage {
         this.scrollToPending();
         if (this.poll) clearTimeout(this.poll);
         this.poll =
-          overview.scout.lastScan?.status === 'running'
+          overview.scout.lastScan?.status === 'running' ||
+          overview.brief?.running
             ? setTimeout(() => this.load(), 5000)
             : null;
       },

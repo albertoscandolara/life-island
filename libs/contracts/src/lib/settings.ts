@@ -29,6 +29,7 @@ import {
 } from './studies-scout.js';
 import { STUDY_PATH_BUILDER_TOOL } from './studies-builder.js';
 import { STUDY_RECALL_TOOL, STUDY_TEACH_BACK_TOOL } from './studies-recall.js';
+import { STUDY_BRIEF_TOOL } from './studies-brief.js';
 import {
   FITNESS_WEEKLY_MINUTES_DEFAULT,
   FITNESS_WEEKLY_MINUTES_SETTING,
@@ -592,6 +593,43 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
         maxTokens: 16000,
         tools: [],
         estimate: { inputTokens: 8000, outputTokens: 6000 },
+        always: true,
+      },
+    ],
+  },
+  {
+    id: STUDY_BRIEF_TOOL,
+    module: 'studies',
+    name: 'Weekly brief',
+    description:
+      'Once a week, searches the web for what changed in the topics of the paths you follow (a new model, a release, a tool, a practice worth adopting) and writes a short brief, each item with why it matters to you and one thing to try, tied to a step of yours when one fits.',
+    unit: 'brief',
+    trigger: 'scheduled',
+    where: { app: 'island', path: '/studies', label: 'Studies · Overview' },
+    whenOff:
+      'No brief: the resource scout still keeps each path’s resources current.',
+    defaultEnabled: true,
+    steps: [
+      {
+        id: 'research',
+        label: 'Search the week',
+        modelEnv: 'STUDIES_AI_MODEL',
+        defaultModel: 'claude-sonnet-5-5',
+        effort: 'medium',
+        maxTokens: 12000,
+        tools: ['web_search'],
+        estimate: { inputTokens: 30000, outputTokens: 4000, webSearches: 8 },
+        always: true,
+      },
+      {
+        id: 'format',
+        label: 'Write the brief',
+        modelEnv: 'STUDIES_AI_MODEL',
+        defaultModel: 'claude-sonnet-5-5',
+        effort: 'low',
+        maxTokens: 6000,
+        tools: [],
+        estimate: { inputTokens: 6000, outputTokens: 2000 },
         always: true,
       },
     ],

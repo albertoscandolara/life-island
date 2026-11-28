@@ -10,6 +10,7 @@ import {
 } from './studies-paths.js';
 import type { StudyScoutDto } from './studies-scout.js';
 import type { StudyRecallDto } from './studies-recall.js';
+import type { StudyBriefStatusDto } from './studies-brief.js';
 
 /*
  * The Studies area (svc-studies, mfe-studies), run by Iggy: the training
@@ -766,6 +767,8 @@ export interface StudiesOverviewDto {
   recall: StudyRecallDto;
   /** What you showed for each checkpoint, newest first. */
   proofs: CheckpointProofDto[];
+  /** This week in your topics: the weekly AI brief. */
+  brief: StudyBriefStatusDto;
   /** The reminder windows from Settings, in days. */
   reminderDays: StudyReminderDays;
   /**

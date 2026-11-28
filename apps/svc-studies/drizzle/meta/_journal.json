@@ -50,6 +50,13 @@
       "when": 1795857564447,
       "tag": "0006_checkpoint-proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795857837374,
+      "tag": "0007_weekly-brief",
+      "breakpoints": true
     }
   ]
 }

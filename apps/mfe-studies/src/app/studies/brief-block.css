@@ -1,0 +1,47 @@
+.brief {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brief__when {
+  margin: 0 0 var(--space-3);
+}
+
+.brief__item {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.brief__item p {
+  margin: 0;
+}
+
+.brief__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.brief__try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin-top: var(--space-1);
+}
+
+.brief__actions:empty {
+  display: none;
+}
+
+.brief__actions {
+  margin-top: var(--space-3);
+}
+
+.brief__try .li-link {
+  font-size: var(--text-sm);
+}
