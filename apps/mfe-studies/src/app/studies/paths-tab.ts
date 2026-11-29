@@ -103,6 +103,7 @@ export class PathsTab {
   readonly pathId = input<string | null>(null);
   readonly selectPath = output<string>();
   readonly openFresh = output<void>();
+  readonly openMap = output<string>();
   readonly changed = output<void>();
   readonly failed = output<string>();
 

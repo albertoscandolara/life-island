@@ -25,6 +25,7 @@ import {
   type LiTab,
 } from '@life-island/records-ui';
 import { StudiesApi } from '../api/studies-api';
+import { ConceptMapTab } from './concept-map-tab';
 import { CoursesTab } from './courses-tab';
 import { FreshTab } from './fresh-tab';
 import { duration, errorText, hours } from './labels';
@@ -37,6 +38,7 @@ import { studiesTiles } from './tiles';
 export const STUDIES_VIEWS = [
   'overview',
   'paths',
+  'map',
   'fresh',
   'skills',
   'courses',
@@ -55,6 +57,7 @@ const OLD_TABS: Record<string, { view: StudiesTab; block: string }> = {
 /**
  * Studies (Iggy) by priority: what needs you, four tiles, then the tabs.
  * Overview answers "what do I study now?", Paths "where am I on the road?",
+ * Concept map "how does what I learned fit together?",
  * Fresh resources "what did the scout find?", Courses and exams "what did I
  * sign up for, and what does it cost?".
  */
@@ -62,6 +65,7 @@ const OLD_TABS: Record<string, { view: StudiesTab; block: string }> = {
   selector: 'studies-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConceptMapTab,
     CoursesTab,
     FreshTab,
     LiDelta,
@@ -127,6 +131,7 @@ export class StudiesPage {
     return [
       { id: 'overview', label: 'Overview', icon: 'home' },
       { id: 'paths', label: 'Paths', icon: 'layers' },
+      { id: 'map', label: 'Concept map', icon: 'network' },
       {
         id: 'fresh',
         label: 'Fresh resources',
@@ -166,12 +171,19 @@ export class StudiesPage {
   }
 
   protected setTab(tab: StudiesTab): void {
-    this.tab.set(tab, { path: tab === 'paths' ? this.pathId() : null });
+    this.tab.set(tab, {
+      path: tab === 'paths' || tab === 'map' ? this.pathId() : null,
+    });
   }
 
   protected openPath(pathId: string): void {
     this.pathId.set(pathId);
     this.tab.set('paths', { path: pathId });
+  }
+
+  protected openMap(pathId: string): void {
+    this.pathId.set(pathId);
+    this.tab.set('map', { path: pathId });
   }
 
   protected selectPath(pathId: string): void {

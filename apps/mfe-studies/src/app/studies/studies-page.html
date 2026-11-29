@@ -214,8 +214,16 @@
   [pathId]="pathId()"
   (selectPath)="selectPath($event)"
   (openFresh)="setTab('fresh')"
+  (openMap)="openMap($event)"
   (changed)="load()"
   (failed)="failed($event)"
+/>
+} @case ('map') {
+<studies-concept-map
+  [data]="data"
+  [pathId]="pathId()"
+  (selectPath)="selectPath($event)"
+  (openPaths)="openPath($event)"
 />
 } @case ('fresh') {
 <studies-fresh
