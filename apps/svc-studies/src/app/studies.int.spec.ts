@@ -306,7 +306,9 @@ describe.skipIf(!configured)(
       });
       expect(session.status).toBe(201);
       overview = await json<StudiesOverviewDto>('GET', '/overview');
-      const mine = overview.body.focus.presets.find((p) => p.id === added.body.id);
+      const mine = overview.body.focus.presets.find(
+        (p) => p.id === added.body.id,
+      );
       expect(mine?.rounds).toBe(4);
       expect(overview.body.focus.stats.roundsThisWeek).toBe(2);
       expect(overview.body.focus.stats.completion).toBe(0.5);
