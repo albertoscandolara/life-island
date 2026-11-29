@@ -121,6 +121,10 @@
     var(--viz-blue-450) 50%,
     var(--viz-violet-600)
   );
+  /* Studies, the focus timer: a round of focus, a short and a long break. */
+  --viz-focus: var(--viz-orange-500);
+  --viz-short-break: var(--viz-aqua-500);
+  --viz-long-break: var(--viz-violet-600);
   --viz-other: var(--ink-400);
   --viz-grid: var(--ink-100);
   --viz-axis: var(--ink-300);
@@ -210,6 +214,9 @@
     var(--viz-blue-400) 50%,
     var(--viz-violet-400)
   );
+  --viz-focus: var(--viz-orange-600);
+  --viz-short-break: var(--viz-aqua-600);
+  --viz-long-break: var(--viz-violet-400);
   --viz-other: var(--abyss-400);
   --viz-grid: var(--abyss-700);
   --viz-axis: var(--abyss-600);

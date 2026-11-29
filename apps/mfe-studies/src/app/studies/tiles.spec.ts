@@ -3,7 +3,6 @@ import {
   type StudiesOverviewDto,
 } from '@life-island/contracts';
 import { bestRun, monthOf, studiesTiles } from './tiles';
-import { sessionMinutes } from './timer';
 
 const path = (over: object) => ({
   pathId: 'ai-coding',
@@ -123,13 +122,5 @@ describe('studiesTiles', () => {
 
   it('moves across the year', () => {
     expect(monthOf('2026-01-15', -1)).toBe('2025-12');
-  });
-});
-
-describe('sessionMinutes', () => {
-  it('rounds to five minutes, at least five', () => {
-    expect(sessionMinutes(60_000)).toBe(5);
-    expect(sessionMinutes(48 * 60_000)).toBe(50);
-    expect(sessionMinutes(20 * 3600_000)).toBe(960);
   });
 });

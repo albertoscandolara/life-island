@@ -1,0 +1,714 @@
+@if (askDone(); as ask) {
+<div class="done-ask li-block" role="status">
+  <p>
+    {{ notice() }} Done with <strong>{{ ask.title }}</strong>? Mark it done when
+    you can do what it promises.
+  </p>
+  <div class="li-actions">
+    <button
+      uiButton
+      variant="secondary"
+      size="sm"
+      type="button"
+      (click)="markDone(ask.stepId)"
+    >
+      <ui-icon name="check" [size]="14" /> Mark it done
+    </button>
+    <button
+      uiButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="askDone.set(null); notice.set(null)"
+    >
+      Not yet
+    </button>
+  </div>
+</div>
+} @else if (notice(); as n) {
+<p class="note li-block" role="status">
+  {{ n }}
+  <button type="button" class="li-link li-small" (click)="notice.set(null)">
+    OK
+  </button>
+</p>
+}
+
+<!-- The running session: the tomato, the time, the rounds and the controls. -->
+@if (running(); as r) {
+<section
+  class="run li-block"
+  [class.run--still]="r.v.paused || r.v.waiting"
+  [style.--phase]="r.color"
+  aria-label="Focus session"
+>
+  <div class="run__stage">
+    @defer (on viewport) {
+    <studies-focus-tomato
+      [kind]="r.v.countdown ? null : r.v.kind"
+      [share]="r.v.waiting ? 1 : r.v.position.share"
+      [leftMs]="r.v.waiting ? 0 : r.v.position.leftMs"
+      [rounds]="r.v.position.roundsDone"
+    />
+    } @placeholder {
+    <span class="run__flat" aria-hidden="true">🍅</span>
+    }
+  </div>
+  <div class="run__body">
+    <p class="run__phase">
+      <span class="pill">{{ r.v.label }}</span>
+      <span class="li-small li-muted"
+        >Round {{ r.v.round }} of {{ r.v.run.plan.rounds }} · {{ r.v.run.emoji
+        }} {{ r.v.run.preset }}</span
+      >
+    </p>
+    @if (r.v.countdown) {
+    <strong class="run__time run__time--count" aria-live="assertive"
+      >{{ r.seconds > 3 ? 'Ready…' : r.seconds }}</strong
+    >
+    } @else {
+    <strong class="run__time" [class.run__time--still]="r.v.paused">
+      {{ r.v.waiting ? clock(0) : r.time }}
+    </strong>
+    }
+    <p class="run__what">
+      <strong>{{ r.v.run.title }}</strong>
+      @if (r.v.run.intention) {
+      <span class="li-muted">“{{ r.v.run.intention }}”</span>
+      }
+    </p>
+    <ol class="run__rounds" aria-label="Rounds">
+      @for (x of r.rounds; track x.round) {
+      <li
+        class="round"
+        [class.round--done]="x.state === 'done'"
+        [class.round--now]="x.state === 'now'"
+        [attr.aria-label]="'Round ' + x.round + ': ' + (x.state === 'done' ? 'done' : x.state === 'now' ? 'now' : 'ahead')"
+      >
+        🍅
+      </li>
+      }
+    </ol>
+    <div class="li-actions">
+      @if (r.v.waiting) {
+      <button uiButton type="button" (click)="timer.resume()">
+        <ui-icon name="play" [size]="16" />
+        {{ r.v.kind === 'focus' ? 'Start round ' + r.v.round : 'Start the break'
+        }}
+      </button>
+      } @else if (r.v.paused) {
+      <button uiButton type="button" (click)="timer.resume()">
+        <ui-icon name="play" [size]="16" /> Resume
+      </button>
+      } @else {
+      <button
+        uiButton
+        variant="secondary"
+        type="button"
+        (click)="timer.pause()"
+      >
+        <ui-icon name="pause" [size]="16" /> Pause
+      </button>
+      } @if (r.onBreak) {
+      <button uiButton variant="secondary" type="button" (click)="timer.skip()">
+        <ui-icon name="skip" [size]="16" /> Skip the break
+      </button>
+      } @if (r.canExtend) {
+      <button uiButton variant="ghost" type="button" (click)="timer.extend()">
+        +5 min
+      </button>
+      }
+      <button
+        uiButton
+        variant="ghost"
+        type="button"
+        (click)="stopOpen.set(true)"
+      >
+        <ui-icon name="stop" [size]="16" /> Stop
+      </button>
+    </div>
+    <p class="li-small li-muted">
+      @if (r.v.waiting) { {{ r.v.kind === 'focus' ? 'Your break is over: start
+      the next round when you are back.' : 'Round done: start your break when
+      you are ready.' }} } @else { Next: {{ r.next }} } · Space pauses and
+      resumes
+    </p>
+    @if (timer.soundBlocked() && (sound().voice || sound().chime)) {
+    <button
+      type="button"
+      class="li-link li-small"
+      (click)="timer.unlockSound()"
+    >
+      🔇 Tap to turn sound on
+    </button>
+    }
+  </div>
+</section>
+<ui-confirm-dialog
+  heading="Stop the session?"
+  confirmLabel="Stop it"
+  [open]="stopOpen()"
+  (openChange)="stopOpen.set($event)"
+  (confirmed)="stop()"
+>
+  <p>
+    The focus you did so far is logged ({{ duration(mins(r.v.position.focusMs))
+    }}), rounded to five minutes.
+  </p>
+</ui-confirm-dialog>
+}
+
+<!-- The end: a little party, then how it went. -->
+@if (ended(); as e) {
+<section class="end li-block" aria-labelledby="focus-end">
+  @if (e.all) {
+  <span class="burst" aria-hidden="true">
+    @for (t of [1, 2, 3, 4, 5, 6, 7, 8]; track t) {
+    <span class="burst__bit" [style.--i]="t">🍅</span>
+    }
+  </span>
+  }
+  <h2 id="focus-end" class="end__title">
+    {{ e.all ? 'Session done. Well done!' : 'Session stopped' }}
+  </h2>
+  <p class="end__basket" aria-hidden="true">
+    @for (t of e.tomatoes; track $index) { 🍅 }
+  </p>
+  <p>
+    {{ e.rounds }} of {{ e.v.run.plan.rounds }} round{{ e.v.run.plan.rounds ===
+    1 ? '' : 's' }} on <strong>{{ e.v.run.title }}</strong> · {{
+    duration(mins(e.v.position.focusMs)) }} of focus
+  </p>
+  @if (e.minutes) {
+  <p class="end__ask">How did it go?</p>
+  <div class="faces" role="group" aria-label="How did it go?">
+    @for (f of ratings; track f.value) {
+    <button
+      type="button"
+      class="face"
+      [disabled]="!!busy()"
+      (click)="log(f.value)"
+    >
+      <span class="face__emoji" aria-hidden="true">{{ f.emoji }}</span>
+      <span class="li-small">{{ f.label }}</span>
+    </button>
+    }
+  </div>
+  <div class="li-actions">
+    <button
+      uiButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      [loading]="busy() === 'log'"
+      (click)="log(null)"
+    >
+      Log it without a rating
+    </button>
+    <button
+      uiButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="timer.clear()"
+    >
+      Do not log it
+    </button>
+  </div>
+  <p class="li-small li-muted">
+    It logs {{ duration(e.minutes) }} on {{ e.v.run.title }}.
+  </p>
+  } @else {
+  <p class="li-muted">Less than five minutes of focus: nothing to log.</p>
+  <button uiButton variant="secondary" type="button" (click)="timer.clear()">
+    Close
+  </button>
+  }
+</section>
+}
+
+<!-- Before you start: what, which session, and why. -->
+@if (!view()) { @let c = choice();
+<ui-card heading="Start a focus session" class="li-block">
+  <form class="start" (submit)="$event.preventDefault(); start()">
+    <label class="start__field">
+      <span>What are you studying?</span>
+      <select
+        class="ui-input"
+        (change)="setChoice({ subject: $any($event.target).value })"
+      >
+        <option value="" [selected]="!c.subject">Just studying</option>
+        @for (g of subjects().steps; track g.label) {
+        <optgroup [label]="g.label">
+          @for (o of g.items; track o.value) {
+          <option [value]="o.value" [selected]="o.value === c.subject">
+            {{ o.label }}
+          </option>
+          }
+        </optgroup>
+        } @if (subjects().courses.length) {
+        <optgroup label="Courses">
+          @for (o of subjects().courses; track o.value) {
+          <option [value]="o.value" [selected]="o.value === c.subject">
+            {{ o.label }}
+          </option>
+          }
+        </optgroup>
+        }
+        <optgroup label="A topic">
+          @for (t of topics; track t) {
+          <option
+            [value]="'topic:' + t"
+            [selected]="'topic:' + t === c.subject"
+          >
+            {{ topicLabels[t] }}
+          </option>
+          }
+        </optgroup>
+      </select>
+    </label>
+
+    <fieldset class="presets">
+      <legend class="li-small">Session</legend>
+      @for (p of presets(); track p.id) {
+      <button
+        type="button"
+        class="preset"
+        [class.preset--on]="p.id === preset().id"
+        [attr.aria-pressed]="p.id === preset().id"
+        (click)="setChoice({ presetId: p.id })"
+      >
+        <span class="preset__emoji" aria-hidden="true">{{ p.emoji }}</span>
+        <strong>{{ p.name }}</strong>
+        <span class="li-small li-muted">{{ summary(p) }}</span>
+      </button>
+      }
+    </fieldset>
+
+    <label class="start__field">
+      <span>What do you mean to do? (optional)</span>
+      <input
+        id="focus-intention"
+        class="ui-input"
+        maxlength="200"
+        placeholder="Finish the delegation video and write three notes"
+        [value]="intention()"
+        (input)="intention.set($any($event.target).value)"
+      />
+    </label>
+
+    <div class="start__switches">
+      <label class="li-check">
+        <input
+          type="checkbox"
+          [checked]="c.autoBreaks"
+          (change)="setChoice({ autoBreaks: $any($event.target).checked })"
+        />
+        <span>Breaks start on their own</span>
+      </label>
+      <label class="li-check">
+        <input
+          type="checkbox"
+          [checked]="c.autoFocus"
+          (change)="setChoice({ autoFocus: $any($event.target).checked })"
+        />
+        <span>The next round starts on its own (else it waits for you)</span>
+      </label>
+    </div>
+
+    <details class="sound">
+      <summary class="li-small">
+        Sound: {{ sound().voice ? 'voice' : 'no voice' }}, {{ sound().chime ?
+        'chime' : 'no chime' }}
+      </summary>
+      <div class="sound__body">
+        <label class="li-check">
+          <input
+            type="checkbox"
+            [checked]="sound().voice"
+            (change)="timer.setSound({ voice: $any($event.target).checked })"
+          />
+          <span>Voice: “Study, 3, 2, 1, GO”</span>
+        </label>
+        <label class="li-check">
+          <input
+            type="checkbox"
+            [checked]="sound().chime"
+            (change)="timer.setSound({ chime: $any($event.target).checked })"
+          />
+          <span>Chime</span>
+        </label>
+        <label class="sound__volume">
+          <span class="li-small">Volume</span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.1"
+            [value]="sound().volume"
+            (input)="timer.setSound({ volume: num($event) })"
+          />
+        </label>
+        <button
+          uiButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          (click)="timer.testSound()"
+        >
+          Try it
+        </button>
+      </div>
+    </details>
+
+    <div class="li-actions">
+      <button uiButton type="submit">
+        <ui-icon name="play" [size]="16" /> Start {{ preset().emoji }} {{
+        preset().name }}
+      </button>
+      <span class="li-small li-muted"
+        >{{ duration(preset().focus * preset().rounds) }} of focus · the timer
+        stays in the top bar on every page</span
+      >
+    </div>
+  </form>
+</ui-card>
+}
+
+<div class="li-grid">
+  <ui-card heading="How you focus">
+    @if (stats().roundsThisWeek) {
+    <p
+      class="basket"
+      [attr.aria-label]="stats().roundsThisWeek + ' rounds this week'"
+    >
+      <span aria-hidden="true"
+        >@for (t of basket().shown; track $index) {🍅}</span
+      >
+      @if (basket().more > 0) {
+      <span class="li-small li-muted">+{{ basket().more }}</span>
+      }
+    </p>
+    } @if (!insights().length) {
+    <ui-empty-state heading="No rounds yet" icon="timer">
+      <p class="li-muted">
+        Finish a round of focus: here you see when you focus best, which session
+        suits you and how it feels.
+      </p>
+    </ui-empty-state>
+    } @else {
+    <ul class="li-list insights">
+      @for (i of insights(); track i.id) {
+      <li class="insight">
+        <span class="insight__emoji" aria-hidden="true">{{ i.emoji }}</span>
+        <span class="insight__text">{{ i.text }}</span>
+        <button
+          uiButton
+          variant="secondary"
+          size="sm"
+          type="button"
+          [disabled]="!!view() && i.action.kind !== 'block'"
+          [loading]="i.action.kind === 'block' && busy() === 'block'"
+          (click)="act(i)"
+        >
+          {{ i.actionLabel }}
+        </button>
+      </li>
+      }
+    </ul>
+    }
+  </ui-card>
+
+  <ui-card heading="Your sessions">
+    <button
+      uiCardActions
+      uiButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="newPreset()"
+    >
+      <ui-icon name="plus" [size]="16" /> New session
+    </button>
+    @if (editing(); as e) { @let err = errors();
+    <form
+      class="li-form preset-form"
+      (submit)="$event.preventDefault(); savePreset()"
+    >
+      <label>
+        <span>Name</span>
+        <input
+          class="ui-input"
+          maxlength="40"
+          required
+          placeholder="Evening review"
+          [value]="e.form.name"
+          (input)="setForm({ name: $any($event.target).value })"
+        />
+      </label>
+      <label>
+        <span>Emoji</span>
+        <input
+          class="ui-input"
+          maxlength="8"
+          [value]="e.form.emoji"
+          (input)="setForm({ emoji: $any($event.target).value })"
+        />
+      </label>
+      <label>
+        <span>Focus, minutes</span>
+        <input
+          class="ui-input"
+          type="number"
+          [min]="rules.focus.min"
+          [max]="rules.focus.max"
+          [value]="e.form.focus"
+          [attr.aria-invalid]="!!err.focus"
+          (input)="setForm({ focus: num($event) })"
+        />
+        <span
+          class="li-small"
+          [class.li-bad]="err.focus"
+          [class.li-muted]="!err.focus"
+          >{{ err.focus ?? rules.focus.min + '–' + rules.focus.max + ' min'
+          }}</span
+        >
+      </label>
+      <label>
+        <span>Short break</span>
+        <input
+          class="ui-input"
+          type="number"
+          [min]="rules.shortBreak.min"
+          [max]="rules.shortBreak.max"
+          [value]="e.form.shortBreak"
+          [attr.aria-invalid]="!!err.shortBreak"
+          (input)="setForm({ shortBreak: num($event) })"
+        />
+        <span
+          class="li-small"
+          [class.li-bad]="err.shortBreak"
+          [class.li-muted]="!err.shortBreak"
+          >{{ err.shortBreak ?? rules.shortBreak.min + '–' +
+          rules.shortBreak.max + ' min, a third of the focus at most' }}</span
+        >
+      </label>
+      <label>
+        <span>Long break</span>
+        <input
+          class="ui-input"
+          type="number"
+          [min]="rules.longBreak.min"
+          [max]="rules.longBreak.max"
+          [value]="e.form.longBreak"
+          [attr.aria-invalid]="!!err.longBreak"
+          (input)="setForm({ longBreak: num($event) })"
+        />
+        <span
+          class="li-small"
+          [class.li-bad]="err.longBreak"
+          [class.li-muted]="!err.longBreak"
+          >{{ err.longBreak ?? rules.longBreak.min + '–' + rules.longBreak.max +
+          ' min' }}</span
+        >
+      </label>
+      <label>
+        <span>Rounds</span>
+        <input
+          class="ui-input"
+          type="number"
+          [min]="rules.rounds.min"
+          [max]="rules.rounds.max"
+          [value]="e.form.rounds"
+          [attr.aria-invalid]="!!err.rounds"
+          (input)="setForm({ rounds: num($event) })"
+        />
+        <span
+          class="li-small"
+          [class.li-bad]="err.rounds"
+          [class.li-muted]="!err.rounds"
+          >{{ err.rounds ?? rules.rounds.min + '–' + rules.rounds.max }}</span
+        >
+      </label>
+      <label>
+        <span>A long break every</span>
+        <input
+          class="ui-input"
+          type="number"
+          [min]="rules.longEvery.min"
+          [max]="rules.longEvery.max"
+          [value]="e.form.longEvery"
+          [attr.aria-invalid]="!!err.longEvery"
+          (input)="setForm({ longEvery: num($event) })"
+        />
+        <span
+          class="li-small"
+          [class.li-bad]="err.longEvery"
+          [class.li-muted]="!err.longEvery"
+          >{{ err.longEvery ?? rules.longEvery.min + '–' + rules.longEvery.max +
+          ' rounds' }}</span
+        >
+      </label>
+      <p class="li-form__wide li-small li-muted">
+        @if (editTotal(); as t) { {{ t }} } @else { Keep to the Pomodoro rules
+        to save it. }
+      </p>
+      <div class="li-actions li-form__wide">
+        <button
+          uiButton
+          type="submit"
+          size="sm"
+          [disabled]="!editTotal()"
+          [loading]="busy() === 'preset'"
+        >
+          Save
+        </button>
+        <button
+          uiButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          (click)="editing.set(null)"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+    } @if (yours().length) {
+    <ul class="li-list">
+      @for (p of yours(); track p.id) {
+      <li class="mine">
+        <span aria-hidden="true">{{ p.emoji }}</span>
+        <span class="mine__text"
+          ><strong>{{ p.name }}</strong>
+          <span class="li-small li-muted">{{ summary(p) }}</span></span
+        >
+        <button
+          uiButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="'Edit ' + p.name"
+          (click)="editPreset(p)"
+        >
+          <ui-icon name="edit" [size]="14" />
+        </button>
+        <button
+          uiButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="'Remove ' + p.name"
+          (click)="removing.set(p)"
+        >
+          <ui-icon name="trash" [size]="14" />
+        </button>
+      </li>
+      }
+    </ul>
+    } @else if (!editing()) {
+    <p class="li-small li-muted">
+      Life Island's four sessions follow the Pomodoro rules. Write your own
+      within them: focus {{ rules.focus.min }}–{{ rules.focus.max }} min, a
+      short break up to a third of it, a longer break every few rounds.
+    </p>
+    <button
+      uiButton
+      variant="secondary"
+      size="sm"
+      type="button"
+      (click)="newPreset()"
+    >
+      <ui-icon name="plus" [size]="14" /> Write your own session
+    </button>
+    }
+  </ui-card>
+</div>
+
+@if (insights().length) {
+<div class="li-grid">
+  <ui-card heading="Rounds, last 14 days">
+    <ui-column-chart
+      [buckets]="dayChart().buckets"
+      [series]="dayChart().series"
+      [format]="roundsAxis"
+      [label]="dayLabel"
+      [shortLabel]="dayShort"
+      [height]="200"
+      ariaLabel="Rounds of focus each day, last 14 days"
+    />
+    <details class="numbers">
+      <summary class="li-small">The numbers</summary>
+      <div class="li-table-wrap">
+        <table class="li-table">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col" class="li-num">Rounds</th>
+              <th scope="col" class="li-num">Focus</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of dayChart().rows; track d.date) { @if (d.rounds ||
+            d.minutes) {
+            <tr>
+              <td>{{ dateText(d.date) }}</td>
+              <td class="li-num">{{ d.rounds }}</td>
+              <td class="li-num">{{ duration(d.minutes) }}</td>
+            </tr>
+            } }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </ui-card>
+  <ui-card heading="When you focus, last 90 days">
+    @if (hourChart().buckets.length) {
+    <ui-column-chart
+      [buckets]="hourChart().buckets"
+      [series]="hourChart().series"
+      [format]="minutesAxis"
+      [label]="hourLabel"
+      [shortLabel]="hourLabel"
+      [height]="200"
+      ariaLabel="Minutes of focus by the hour a session started, last 90 days"
+    />
+    <details class="numbers">
+      <summary class="li-small">The numbers</summary>
+      <div class="li-table-wrap">
+        <table class="li-table">
+          <thead>
+            <tr>
+              <th scope="col">Started at</th>
+              <th scope="col" class="li-num">Focus</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of hourChart().rows; track h.hour) {
+            <tr>
+              <td>{{ hourLabel('' + h.hour) }}</td>
+              <td class="li-num">{{ duration(h.minutes) }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+    } @else {
+    <p class="li-small li-muted">Sessions timed here show up by hour.</p>
+    }
+  </ui-card>
+</div>
+}
+
+<ui-confirm-dialog
+  [heading]="'Remove ' + (removing()?.name ?? '') + '?'"
+  confirmLabel="Remove the session"
+  tone="danger"
+  [busy]="busy() === 'remove'"
+  [open]="!!removing()"
+  (openChange)="!$event && removing.set(null)"
+  (confirmed)="removing() && removePreset(removing()!)"
+>
+  <p>Sessions you logged with it keep their rounds.</p>
+</ui-confirm-dialog>

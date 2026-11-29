@@ -33,6 +33,11 @@ const session = (
   stepId: null,
   courseId: null,
   note: null,
+  rounds: null,
+  plannedRounds: null,
+  preset: null,
+  intention: null,
+  rating: null,
   ...extra,
 });
 

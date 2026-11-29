@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   inject,
   input,
   output,
@@ -41,14 +40,8 @@ import {
   today,
   TOPIC_COLORS,
 } from './labels';
-import {
-  FOCUS_LENGTHS,
-  focusLeft,
-  sessionMinutes,
-  STUDY_FOCUS_KEY,
-  STUDY_TIMER_KEY,
-  type RunningSession,
-} from './timer';
+import { FocusTimer } from '@life-island/records-ui';
+import { sessionSubjects } from './subjects';
 import { upNext, type UpNextItem } from './up-next';
 
 interface SessionDraft {
@@ -60,7 +53,8 @@ interface SessionDraft {
 }
 
 /**
- * Overview: what to study now (Up next, with Study now), your week planned
+ * Overview: what to study now (Up next: Study now opens the focus timer on
+ * it), your week planned
  * by the coach, your weeks against the goal and the latest sessions.
  */
 @Component({
@@ -89,6 +83,8 @@ export class OverviewTab {
   readonly failed = output<string>();
   readonly openPath = output<string>();
   readonly openTab = output<StudiesTab>();
+  /** Study now: the Focus tab, with this step or course chosen. */
+  readonly studyNow = output<string>();
 
   protected readonly topics = STUDY_TOPICS;
   protected readonly topicLabels = STUDY_TOPIC_LABELS;
@@ -102,55 +98,20 @@ export class OverviewTab {
   protected readonly logOpen = signal(false);
   protected readonly draft = signal<SessionDraft>(this.emptyDraft());
 
-  /** The session being timed, kept in the browser so a reload keeps it. */
-  protected readonly running = signal<RunningSession | null>(readTimer());
-  /** Set after a timed session on a step: "done with this step?". */
-  protected readonly askDone = signal<{ stepId: string; title: string } | null>(
-    null,
-  );
-  private readonly now = signal(Date.now());
+  /** The focus session running now, on any page. */
+  private readonly focus = inject(FocusTimer).run;
+  /** The Up next card the running session is about. */
+  protected readonly runningKey = computed(() => {
+    const run = this.focus();
+    if (!run || run.endedAt !== null) return null;
+    return run.courseId
+      ? `course:${run.courseId}`
+      : run.stepId
+        ? `step:${run.stepId}`
+        : null;
+  });
 
   protected readonly items = computed(() => upNext(this.data()));
-  protected readonly elapsed = computed(() => {
-    const r = this.running();
-    return r ? Math.max(0, this.now() - r.startedAt) : 0;
-  });
-  protected readonly focusLengths = FOCUS_LENGTHS;
-  /** Milliseconds left in the focus; null for an open session. */
-  protected readonly left = computed(() => {
-    const r = this.running();
-    return r ? focusLeft(r, this.now()) : null;
-  });
-  protected readonly focusDone = computed(() => this.left() === 0);
-  /** Percent of the focus gone by. */
-  protected readonly focusShare = computed(() => {
-    const r = this.running();
-    const left = this.left();
-    if (!r?.focusMinutes || left === null) return 0;
-    return Math.round(100 - (left / (r.focusMinutes * 60_000)) * 100);
-  });
-  private chimed = false;
-
-  constructor() {
-    const tick = setInterval(() => {
-      if (!this.running()) return;
-      this.now.set(Date.now());
-      if (this.focusDone() && !this.chimed) {
-        this.chimed = true;
-        chime();
-      }
-    }, 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
-  }
-
-  protected clock(ms: number): string {
-    const total = Math.floor(ms / 1000);
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    const two = (n: number) => String(n).padStart(2, '0');
-    return h ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
-  }
 
   // ---- the chart --------------------------------------------------------
 
@@ -192,56 +153,9 @@ export class OverviewTab {
 
   // ---- Study now ----------------------------------------------------------
 
-  protected start(item: UpNextItem): void {
-    const session: RunningSession = {
-      key: item.key,
-      title: item.title,
-      stepId: item.courseId ? null : item.stepId,
-      courseId: item.courseId,
-      startedAt: Date.now(),
-      focusMinutes: readFocus(),
-    };
-    this.chimed = false;
-    this.askDone.set(null);
-    this.now.set(Date.now());
-    this.running.set(session);
-    writeTimer(session);
-  }
-
-  /** Sets the focus of the running session: 25 or 50 minutes from its start, or open. */
-  protected setFocus(minutes: number | null): void {
-    const r = this.running();
-    if (!r) return;
-    const session = { ...r, focusMinutes: minutes };
-    this.chimed = (focusLeft(session, Date.now()) ?? 1) === 0;
-    this.running.set(session);
-    writeTimer(session);
-    writeFocus(minutes);
-  }
-
-  protected cancel(): void {
-    this.running.set(null);
-    writeTimer(null);
-  }
-
-  /** Stops the timer and logs the session on its step or course. */
-  protected stop(): void {
-    const r = this.running();
-    if (!r) return;
-    const minutes = sessionMinutes(Date.now() - r.startedAt);
-    this.save(
-      {
-        date: today(),
-        minutes,
-        stepId: r.stepId,
-        courseId: r.courseId,
-        note: null,
-      },
-      () => {
-        this.cancel();
-        if (r.stepId) this.askDone.set({ stepId: r.stepId, title: r.title });
-      },
-    );
+  /** The value the Focus tab reads: `step:<id>` or `course:<id>`. */
+  protected subjectOf(item: UpNextItem): string {
+    return item.courseId ? `course:${item.courseId}` : `step:${item.stepId}`;
   }
 
   /** Logs a session you did not time, on the step or course of a card. */
@@ -255,38 +169,10 @@ export class OverviewTab {
     });
   }
 
-  protected markDone(stepId: string): void {
-    this.askDone.set(null);
-    this.api.setStep(stepId, { status: 'done' }).subscribe({
-      next: () => this.changed.emit(),
-      error: (error: unknown) =>
-        this.failed.emit(errorText(error, 'Could not mark the step done.')),
-    });
-  }
-
   // ---- logging by hand ----------------------------------------------------
 
   /** What a session can be about: the open steps of the paths you follow, your courses, a topic. */
-  protected readonly options = computed(() => {
-    const data = this.data();
-    const steps = data.paths
-      .filter((p) => p.status === 'following')
-      .map((p) => ({
-        label: learningPath(p.pathId, data.catalogue)?.name ?? p.pathId,
-        items: p.steps
-          .filter((s) => s.status !== 'done')
-          .slice(0, 6)
-          .map((s) => ({
-            value: `step:${s.stepId}`,
-            label: pathStep(s.stepId, data.catalogue)?.title ?? s.stepId,
-          })),
-      }))
-      .filter((g) => g.items.length);
-    const courses = data.courses
-      .filter((c) => c.status === 'in_progress' || c.status === 'planned')
-      .map((c) => ({ value: `course:${c.id}`, label: c.title }));
-    return { steps, courses };
-  });
+  protected readonly options = computed(() => sessionSubjects(this.data()));
 
   private emptyDraft(): SessionDraft {
     return { date: today(), minutes: 50, what: '', note: '' };
@@ -349,73 +235,5 @@ export class OverviewTab {
       error: (error: unknown) =>
         this.failed.emit(errorText(error, 'Could not remove the session.')),
     });
-  }
-}
-
-function readTimer(): RunningSession | null {
-  try {
-    const raw = localStorage.getItem(STUDY_TIMER_KEY);
-    return raw ? (JSON.parse(raw) as RunningSession) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeTimer(session: RunningSession | null): void {
-  try {
-    if (session) localStorage.setItem(STUDY_TIMER_KEY, JSON.stringify(session));
-    else localStorage.removeItem(STUDY_TIMER_KEY);
-  } catch {
-    // The timer still runs, it is only not kept across a reload.
-  }
-}
-
-function readFocus(): number | null {
-  try {
-    const value = Number(localStorage.getItem(STUDY_FOCUS_KEY));
-    return (FOCUS_LENGTHS as readonly number[]).includes(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeFocus(minutes: number | null): void {
-  try {
-    if (minutes) localStorage.setItem(STUDY_FOCUS_KEY, String(minutes));
-    else localStorage.removeItem(STUDY_FOCUS_KEY);
-  } catch {
-    // Only the choice for the next session is lost.
-  }
-}
-
-/** A soft two-note chime when a focus ends; silent where audio is blocked. */
-function chime(): void {
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    [660, 880].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.25);
-      gain.gain.exponentialRampToValueAtTime(
-        0.2,
-        ctx.currentTime + i * 0.25 + 0.02,
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        ctx.currentTime + i * 0.25 + 0.6,
-      );
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.25);
-      osc.stop(ctx.currentTime + i * 0.25 + 0.65);
-    });
-    setTimeout(() => void ctx.close(), 1500);
-  } catch {
-    // No sound: the timer still says the focus is done.
   }
 }

@@ -8,3 +8,6 @@ export * from './lib/url-tab';
 export * from './lib/records-changed';
 export * from './lib/app-link';
 export * from './lib/to-review';
+export * from './lib/focus-clock';
+export * from './lib/focus-timer';
+export * from './lib/focus-chip';

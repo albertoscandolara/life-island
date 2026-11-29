@@ -1,11 +1,12 @@
 """
-Builds the area kits: the Blender models the Cars garage, the Houses of Home
-and the Dreams sky load in place of their primitives, one glTF binary each,
-in the area's own public folder:
+Builds the area kits: the Blender models the Cars garage, the Houses of Home,
+the Dreams sky and the Studies focus timer load in place of their
+primitives, one glTF binary each, in the area's own public folder:
 
     apps/mfe-cars/public/garage/garage-kit.glb
     apps/mfe-home/public/houses/houses-kit.glb
     apps/mfe-dreams/public/dreams/dreams-kit.glb
+    apps/mfe-studies/public/focus/focus-kit.glb
 
 Run it with Blender's Python module (`pip install bpy`, Python 3.13) or with
 Blender itself:
@@ -307,8 +308,40 @@ def dreams():
     export(os.path.join(ROOT, "mfe-dreams", "public", "dreams", "dreams-kit.glb"))
 
 
+# ---- Studies: a kitchen tomato timer for the Focus tab ------------------------
+
+def focus():
+    # Slots: `skin` ripens from green to red as a focus runs (break colour in a
+    # break), `dial` is the cream band, `leaf` the calyx. Two objects, so the
+    # top can turn like a real wind-up timer while the body stays still.
+    start({"skin": "#e5533d", "dial": "#f6efe2", "leaf": "#4f9a4a"}, {"mark": "#3b2f2f"}, seed=5)
+    # The body: a squashed, faintly lumpy tomato, and the pointer the dial
+    # turns past, on its front (-Y).
+    sphere("skin", 0.5, (0, 0, 0.41), scale=(1, 1, 0.82), seg=32, rings=18)
+    cone("mark", 0.035, 0.07, (0, -0.497, 0.375), v=3, rot=(0.12, 0, math.pi / 2))
+    model("tomato-body")
+
+    # The top: the dial band with its ticks, then the leaves and the stem.
+    cyl("dial", 0.506, 0.1, (0, 0, 0.47), v=48, smooth=True)
+    for i in range(12):
+        angle = i * math.tau / 12
+        major = i % 3 == 0
+        x, y = math.sin(angle) * 0.507, -math.cos(angle) * 0.507
+        box("mark", (0.014, 0.012, 0.06 if major else 0.035), (x, y, 0.47 + (0.0 if major else 0.012)),
+            rot=(0, 0, angle), bevel=0)
+    for i in range(5):
+        angle = i * math.tau / 5 + 0.3
+        x, y = math.cos(angle) * 0.13, math.sin(angle) * 0.13
+        cone("leaf", 0.07, 0.3, (x, y, 0.805), rot=(0, math.pi / 2 - 0.25, angle),
+             v=6, smooth=True, scale=(1, 1, 1))
+    cyl("leaf", 0.032, 0.14, (0, 0, 0.86), v=8, smooth=True, r2=0.022)
+    sphere("leaf", 0.03, (0.01, 0, 0.93), seg=8, rings=6)
+    model("tomato-top")
+    export(os.path.join(ROOT, "mfe-studies", "public", "focus", "focus-kit.glb"))
+
+
 if __name__ == "__main__":
     which = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
-    builders = {"garage": garage, "houses": houses, "dreams": dreams}
+    builders = {"garage": garage, "houses": houses, "dreams": dreams, "focus": focus}
     for name in which or builders:
         builders[name]()
