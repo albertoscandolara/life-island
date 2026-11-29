@@ -6,6 +6,7 @@
 // - No `.env`: copies `.env.example`, the safe local defaults.
 // - A `.env` with neither the dev bypass nor the real sign-in: adds
 //   NODE_ENV=development and AUTH_DEV_BYPASS=true, as `.env.example` has them.
+// - The bypass without NODE_ENV (the services refuse it): adds NODE_ENV=development.
 //
 // It never runs in production: the deploy builds its own environment
 // (infra/production-env.mjs), which drops AUTH_DEV_BYPASS, and the services
@@ -32,8 +33,18 @@ export function envKeys(text) {
 /** What to add to a `.env` so the services start, or null when it is fine. */
 export function missingSignIn(text) {
   const keys = envKeys(text);
-  if (keys.get('AUTH_DEV_BYPASS') || keys.get('INTERNAL_TOKEN')) return null;
   const nodeEnv = keys.get('NODE_ENV');
+  // The bypass alone is refused: it needs NODE_ENV=development next to it.
+  if (keys.get('AUTH_DEV_BYPASS') && !keys.get('INTERNAL_TOKEN')) {
+    if (nodeEnv) return null;
+    return [
+      '',
+      '# Added by npm run dev (infra/check-env.mjs): AUTH_DEV_BYPASS works only with this.',
+      'NODE_ENV=development',
+      '',
+    ].join('\n');
+  }
+  if (keys.get('AUTH_DEV_BYPASS') || keys.get('INTERNAL_TOKEN')) return null;
   if (nodeEnv && nodeEnv !== 'development') return null;
   return [
     '',
@@ -58,7 +69,10 @@ function main() {
   if (add) {
     appendFileSync(env, (text.endsWith('\n') ? '' : '\n') + add);
     console.log(
-      '.env had no sign-in setup, so every service would refuse to start: added AUTH_DEV_BYPASS=true (local only).',
+      `.env would stop every service at startup: added ${add
+        .split('\n')
+        .filter((l) => l && !l.startsWith('#'))
+        .join(' and ')} (local only).`,
     );
     return;
   }
