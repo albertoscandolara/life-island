@@ -34,14 +34,15 @@ Every area looks like the same app; the character only re-tints it.
 
 **Cross-module identities.** Some features look the same in every area so you recognise them anywhere. Each has its own tokens and components, and an area never restyles them:
 
-| Feature         | Identity                                                 | Use                                                                                            |
-| --------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| AI              | Quiet violet, `--ai-*`, sparkle icon                     | `<ui-ai-panel>`, `<ui-ai-badge>`, `<ui-ai-status>`, `<li-ai-tool>` (`docs/guides/ai-tools.md`) |
-| Guide           | Calm blue, `--info-*`, book icon, a drawer from the side | `<ui-info-guide>`, `<ui-info-topic>`                                                           |
-| Entities        | A name that links to its page, with its kind's icon      | `<li-entity-link>` (`docs/guides/entities.md`)                                                 |
-| Dates and money | "in 5 days", "11 nov 2026", "€ 12,50", "–" when missing  | `daysText`, `dateText`, `euro` from `libs/records-ui`                                          |
-| Status          | Neutral, info, progress, warning, success, danger        | `<ui-badge>`, `<ui-status-dot>`, `<ui-alert>`, `--tone-*`                                      |
-| Documents       | The original file opens in the same preview everywhere   | the area's `documents/:uploadId/preview` route                                                 |
+| Feature         | Identity                                                                   | Use                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| AI              | Quiet violet, `--ai-*`, sparkle icon                                       | `<ui-ai-panel>`, `<ui-ai-badge>`, `<ui-ai-status>`, `<li-ai-tool>` (`docs/guides/ai-tools.md`)                       |
+| Guide           | Calm blue, `--info-*`, book icon, a drawer from the side                   | `<ui-info-guide>`, `<ui-info-topic>`                                                                                 |
+| Entities        | A name that links to its page, with its kind's icon                        | `<li-entity-link>` (`docs/guides/entities.md`)                                                                       |
+| Dates and money | "in 5 days", "11 nov 2026", "€ 12,50", "–" when missing                    | `daysText`, `dateText`, `euro` from `libs/records-ui`                                                                |
+| Status          | Neutral, info, progress, warning, success, danger                          | `<ui-badge>`, `<ui-status-dot>`, `<ui-alert>`, `--tone-*`                                                            |
+| Documents       | The original file opens in the same preview everywhere                     | the area's `documents/:uploadId/preview` route                                                                       |
+| Focus timer     | 🍅, a phase colour: `--viz-focus`, `--viz-short-break`, `--viz-long-break` | `<li-focus-chip>` in the top bar, `FocusTimer` and `FOCUS_PHASE_COLORS` from `libs/records-ui`, `<ui-progress-ring>` |
 
 A new cross-module feature gets its own identity the same way: tokens in `semantic.css` next to `--ai-*` and `--info-*`, components in the design system, a line in this table.
 
@@ -49,7 +50,7 @@ A new cross-module feature gets its own identity the same way: tokens in `semant
 
 ## 3. Modern, clean and 3D-friendly, without losing clarity
 
-The island hub is the only real 3D scene a page depends on (plus a character's avatar and a small hero model, such as the Cars garage, the Houses of Home or the Dreams sky, when it shows the entity the page is about). Every model is made in Blender (`tools/island-models`, `tools/scene-models`) and loaded through `libs/scene-kit`, so the hub and the pages share one look. Everything else is 2D that _feels_ physical, so the 3D hub and the pages belong to one world:
+The island hub is the only real 3D scene a page depends on (plus a character's avatar and a small hero model, such as the Cars garage, the Houses of Home, the Dreams sky or the Studies tomato timer, when it shows the entity the page is about). Every model is made in Blender (`tools/island-models`, `tools/scene-models`) and loaded through `libs/scene-kit`, so the hub and the pages share one look. Everything else is 2D that _feels_ physical, so the 3D hub and the pages belong to one world:
 
 - **Tactile, not glossy.** Light falls from the top-left: every raised surface has a bright top edge (`--edge-light`, already inside `--shadow-card` and `--shadow-tile`) and a soft shadow under it. Stat tiles (`.li-tile`) add a short solid lip, like a key you can press; the lead tile's lip and the ribbon on its top edge take the accent. Cards lift to `--shadow-card-hover` when they open something. Bars over content use `--surface-glass` with a backdrop blur. Three levels at most on one screen: page, card, overlay.
 - **Light from one side.** Gradients run at 135° (`--accent-gradient`), highlights sit top-left. Do not add other directions.
@@ -74,20 +75,21 @@ Sizes are `.ui-token--sm` (a control's height), `.ui-token--md` and the default 
 
 Every chart is drawn by the design system, so they all share axes, tooltips, legends and colours:
 
-| Question                                             | Chart                                     |
-| ---------------------------------------------------- | ----------------------------------------- |
-| How much, period by period (and its parts)?          | `<ui-column-chart>` (stacked or grouped)  |
-| In and out per period, and what was left             | `<ui-column-chart>` grouped, with `line`  |
-| A value that holds until it changes (a price, a fee) | `<ui-line-chart>` with `step`             |
-| Is it heading to a target (a weight)?                | `<ui-line-chart>` with `goal`             |
-| How does a value move over time, or year over year?  | `<ui-line-chart>`                         |
-| Is a value inside its range (a lab value, a target)? | `<ui-line-chart>` with `band`, `zero` off |
-| Which days are busy, or kept?                        | `<ui-calendar-heatmap>`                   |
-| Where is it heading, in one glance next to a number? | `<ui-sparkline>`                          |
-| How is one total split?                              | `<ui-segmented-bar>`                      |
-| A small count per week or month against a goal       | `<li-bars>`                               |
-| How far along, or how much of a budget is used?      | `<ui-progress-bar>` (`tone` for a budget) |
-| How do ideas connect (a concept map)?                | `<ui-concept-map>`                        |
+| Question                                              | Chart                                     |
+| ----------------------------------------------------- | ----------------------------------------- |
+| How much, period by period (and its parts)?           | `<ui-column-chart>` (stacked or grouped)  |
+| In and out per period, and what was left              | `<ui-column-chart>` grouped, with `line`  |
+| A value that holds until it changes (a price, a fee)  | `<ui-line-chart>` with `step`             |
+| Is it heading to a target (a weight)?                 | `<ui-line-chart>` with `goal`             |
+| How does a value move over time, or year over year?   | `<ui-line-chart>`                         |
+| Is a value inside its range (a lab value, a target)?  | `<ui-line-chart>` with `band`, `zero` off |
+| Which days are busy, or kept?                         | `<ui-calendar-heatmap>`                   |
+| Where is it heading, in one glance next to a number?  | `<ui-sparkline>`                          |
+| How is one total split?                               | `<ui-segmented-bar>`                      |
+| A small count per week or month against a goal        | `<li-bars>`                               |
+| How far along, or how much of a budget is used?       | `<ui-progress-bar>` (`tone` for a budget) |
+| How far along a countdown is, where a bar has no room | `<ui-progress-ring>`                      |
+| How do ideas connect (a concept map)?                 | `<ui-concept-map>`                        |
 
 - **Colour follows the thing, never the rank.** Named entities have their own tokens (`--viz-electricity`, `--viz-gross`, `--viz-property-1`…). Anything else (topics, kinds, people) takes the categorical palette in order, `--viz-1` to `--viz-6`, and keeps its slot in every chart of the area. A seventh series goes into `--viz-other` ("Other"). A new named entity gets a token in `semantic.css`, in both themes.
 - **Bars start at zero; lines may not.** Say so when a line's axis does not start at zero.

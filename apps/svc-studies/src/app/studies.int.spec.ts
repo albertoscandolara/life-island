@@ -4,6 +4,7 @@ import { createServiceDb, type ServiceDb } from '@life-island/be-common';
 import { learningPath, pathLevels } from '@life-island/contracts';
 import type {
   ConceptMapDto,
+  FocusPresetDto,
   DeadlineDto,
   StudiesAttentionDto,
   StudiesOverviewDto,
@@ -245,6 +246,88 @@ describe.skipIf(!configured)(
           })
         ).status,
       ).toBe(400);
+    });
+
+    it('keeps your focus sessions within the Pomodoro rules, and logs a session with its rounds', async () => {
+      let overview = await json<StudiesOverviewDto>('GET', '/overview');
+      expect(overview.body.focus.presets.slice(0, 4).map((p) => p.id)).toEqual([
+        'sprint',
+        'classic',
+        'marathon',
+        'deep',
+      ]);
+      // Outside the rules: a short break longer than a third of the focus.
+      const bad = await json('POST', '/focus-presets', {
+        name: 'Too long a break',
+        focus: 15,
+        shortBreak: 10,
+        longBreak: 20,
+        rounds: 4,
+        longEvery: 4,
+      });
+      expect(bad.status).toBe(400);
+      const added = await json<FocusPresetDto>('POST', '/focus-presets', {
+        name: 'Evening review',
+        emoji: '🌙',
+        focus: 30,
+        shortBreak: 5,
+        longBreak: 20,
+        rounds: 3,
+        longEvery: 2,
+      });
+      expect(added.status).toBe(201);
+      expect(added.body).toMatchObject({ builtIn: false, rounds: 3 });
+      expect(
+        (
+          await json('PUT', `/focus-presets/${added.body.id}`, {
+            name: 'Evening review',
+            emoji: '🌙',
+            focus: 30,
+            shortBreak: 5,
+            longBreak: 20,
+            rounds: 4,
+            longEvery: 2,
+          })
+        ).status,
+      ).toBe(204);
+
+      const session = await json('POST', '/sessions', {
+        date: localToday(),
+        minutes: 50,
+        topic: 'ai',
+        focus: {
+          rounds: 2,
+          plannedRounds: 4,
+          preset: 'Evening review',
+          startedAt: new Date().toISOString(),
+          intention: 'Read the delegation chapter',
+          rating: 3,
+        },
+      });
+      expect(session.status).toBe(201);
+      overview = await json<StudiesOverviewDto>('GET', '/overview');
+      const mine = overview.body.focus.presets.find(
+        (p) => p.id === added.body.id,
+      );
+      expect(mine?.rounds).toBe(4);
+      expect(overview.body.focus.stats.roundsThisWeek).toBe(2);
+      expect(overview.body.focus.stats.completion).toBe(0.5);
+      expect(overview.body.focus.stats.quality).toBe(3);
+      expect(overview.body.sessions[0]).toMatchObject({
+        rounds: 2,
+        plannedRounds: 4,
+        preset: 'Evening review',
+        intention: 'Read the delegation chapter',
+        rating: 3,
+      });
+
+      expect(
+        (await json('DELETE', `/focus-presets/${added.body.id}`)).status,
+      ).toBe(204);
+      expect(
+        (await json('DELETE', `/focus-presets/${added.body.id}`)).status,
+      ).toBe(404);
+      await json('DELETE', `/sessions/${overview.body.sessions[0].id}`);
     });
 
     it('grows a concept map by name, and drafts only with the Claude API', async () => {

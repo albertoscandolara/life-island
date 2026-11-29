@@ -1,87 +1,4 @@
-<!-- Study now: the session being timed, on top while it runs. -->
-@if (running(); as r) {
-<div
-  class="timer li-block"
-  [class.timer--done]="focusDone()"
-  role="status"
-  aria-live="polite"
->
-  <span class="timer__clock"
-    >@if (left() !== null) { {{ clock(left()!) }} } @else { {{ clock(elapsed())
-    }} }</span
-  >
-  <div class="timer__text">
-    <span class="li-muted li-small">
-      @if (focusDone()) { Focus done: take five minutes, then go on or stop and
-      log } @else if (left() !== null) { Focus, {{ r.focusMinutes }} min · {{
-      clock(elapsed()) }} so far } @else { Studying now }
-    </span>
-    <strong>{{ r.title }}</strong>
-    @if (left() !== null) {
-    <span class="timer__bar" aria-hidden="true"
-      ><span [style.width.%]="focusShare()"></span
-    ></span>
-    }
-  </div>
-  <div class="li-chips" role="group" aria-label="Focus length">
-    @for (m of focusLengths; track m) {
-    <button
-      type="button"
-      class="li-chip"
-      [class.li-chip--on]="r.focusMinutes === m"
-      [attr.aria-pressed]="r.focusMinutes === m"
-      (click)="setFocus(m)"
-    >
-      {{ m }} min
-    </button>
-    }
-    <button
-      type="button"
-      class="li-chip"
-      [class.li-chip--on]="!r.focusMinutes"
-      [attr.aria-pressed]="!r.focusMinutes"
-      (click)="setFocus(null)"
-    >
-      Open
-    </button>
-  </div>
-  <div class="li-actions">
-    <button uiButton type="button" [loading]="busy()" (click)="stop()">
-      <ui-icon name="check" [size]="16" /> Stop and log
-    </button>
-    <button uiButton variant="ghost" type="button" (click)="cancel()">
-      Discard
-    </button>
-  </div>
-</div>
-} @if (askDone(); as ask) {
-<div class="done-ask li-block" role="status">
-  <p>
-    Logged. Done with <strong>{{ ask.title }}</strong>? Mark it done when you
-    can do what it promises.
-  </p>
-  <div class="li-actions">
-    <button
-      uiButton
-      variant="secondary"
-      size="sm"
-      type="button"
-      (click)="markDone(ask.stepId)"
-    >
-      <ui-icon name="check" [size]="14" /> Mark it done
-    </button>
-    <button
-      uiButton
-      variant="ghost"
-      size="sm"
-      type="button"
-      (click)="askDone.set(null)"
-    >
-      Not yet
-    </button>
-  </div>
-</div>
-} @if (data().recall.due.length) {
+@if (data().recall.due.length) {
 <span id="studies-recall" class="anchor li-block">
   <studies-recall
     [data]="data()"
@@ -115,7 +32,7 @@
   } @else {
   <ul class="next">
     @for (item of items(); track item.key; let first = $first) {
-    <li class="next__item" [class.next__item--on]="running()?.key === item.key">
+    <li class="next__item" [class.next__item--on]="runningKey() === item.key">
       <span class="next__emblem" aria-hidden="true">{{ item.emblem }}</span>
       <div class="next__body">
         <span class="next__context">{{ item.context }}</span>
@@ -151,19 +68,17 @@
         </p>
       </div>
       <div class="next__actions">
-        @if (running()?.key !== item.key) {
         <button
           uiButton
           [variant]="first ? 'primary' : 'secondary'"
           size="sm"
           type="button"
-          [disabled]="!!running()"
-          (click)="start(item)"
+          (click)="studyNow.emit(subjectOf(item))"
         >
-          <ui-icon name="book" [size]="14" /> {{ item.studying ? 'Continue' :
-          'Study now' }}
+          <ui-icon name="timer" [size]="14" /> @if (runningKey() === item.key) {
+          Open the timer } @else { {{ item.studying ? 'Continue' : 'Study now'
+          }} }
         </button>
-        }
         <div
           class="li-chips next__quick"
           role="group"

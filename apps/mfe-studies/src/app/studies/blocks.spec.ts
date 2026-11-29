@@ -1,5 +1,4 @@
 import { nextDateFor, planBlocks } from './blocks';
-import { focusLeft } from './timer';
 
 describe('study blocks', () => {
   it('puts a plan day on its next date, today included', () => {
@@ -28,21 +27,5 @@ describe('study blocks', () => {
       title: 'MCP server, first tool',
     });
     expect(b).toMatchObject({ on: false, minutes: 15, title: 'Study' });
-  });
-});
-
-describe('focus', () => {
-  it('counts down from the start, and an open session has none', () => {
-    const session = {
-      key: 'k',
-      title: 't',
-      stepId: null,
-      courseId: null,
-      startedAt: 0,
-      focusMinutes: 25,
-    };
-    expect(focusLeft(session, 60_000)).toBe(24 * 60_000);
-    expect(focusLeft(session, 30 * 60_000)).toBe(0);
-    expect(focusLeft({ ...session, focusMinutes: null }, 1)).toBeNull();
   });
 });

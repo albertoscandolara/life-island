@@ -10,6 +10,10 @@ import {
 } from './studies-paths.js';
 import type { StudyScoutDto } from './studies-scout.js';
 import type { StudyRecallDto } from './studies-recall.js';
+import {
+  focusSessionFieldsSchema,
+  type StudyFocusDto,
+} from './studies-focus.js';
 import type { StudyBriefStatusDto } from './studies-brief.js';
 
 /*
@@ -398,6 +402,12 @@ export interface StudySessionDto {
   stepId: string | null;
   courseId: string | null;
   note: string | null;
+  /** Rounds of focus finished, for a focus session; null otherwise. */
+  rounds: number | null;
+  plannedRounds: number | null;
+  preset: string | null;
+  intention: string | null;
+  rating: number | null;
 }
 
 export const studySessionRequestSchema = z.object({
@@ -412,6 +422,8 @@ export const studySessionRequestSchema = z.object({
   stepId: z.string().max(120).nullable().optional(),
   courseId: z.uuid().nullable().optional(),
   note: z.string().trim().max(500).nullable().optional(),
+  /** A focus session's rounds, preset and start. */
+  focus: focusSessionFieldsSchema.nullable().optional(),
 });
 export type StudySessionRequest = z.input<typeof studySessionRequestSchema>;
 
@@ -794,6 +806,8 @@ export interface StudiesOverviewDto {
   aiPathBuilder: boolean;
   /** Whether teach-back can review an explanation now. */
   aiTeachBack: boolean;
+  /** Your focus presets (Life Island's first) and how you focus. */
+  focus: StudyFocusDto;
   /** The recall questions of the steps you finished. */
   recall: StudyRecallDto;
   /** What you showed for each checkpoint, newest first. */

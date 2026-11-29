@@ -1,4 +1,4 @@
-/* Overview: Study now, Up next, your week and your weeks, the latest sessions. */
+/* Overview: Up next, your week and your weeks, the latest sessions. */
 .block-line {
   display: block;
 }
@@ -20,73 +20,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* ---- Study now: the running session ------------------------------------ */
-.timer {
-  position: sticky;
-  top: var(--space-2);
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--surface-glass);
-  box-shadow: var(--shadow-popover);
-  backdrop-filter: blur(var(--space-3));
-}
-
-.timer__clock {
-  min-width: 5ch;
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-.timer__text {
-  display: grid;
-  flex: 1;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.timer__bar {
-  display: block;
-  height: var(--space-1);
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-}
-
-.timer__bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 1s linear;
-}
-
-.timer--done {
-  border-color: var(--tone-success);
-}
-
-.done-ask {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--tone-success-soft);
-}
-
-.done-ask p {
-  margin: 0;
 }
 
 /* ---- Up next ----------------------------------------------------------- */
