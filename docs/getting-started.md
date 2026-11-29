@@ -17,7 +17,7 @@ Optional: `psql` or a GUI such as DBeaver or pgAdmin to look at the database, an
 git clone https://github.com/albertoscandolara/life-island.git
 cd life-island
 npm ci                     # install exact versions from package-lock.json
-cp .env.example .env       # local settings; .env is git-ignored
+cp .env.example .env       # local settings; .env is git-ignored (npm run dev makes it if missing)
 npm run infra:up           # start Postgres, storage, NATS and the gateway, wait until healthy
 npm run db:check-isolation # prints "isolation ok: 4 roles, each limited to its own schema"
 ```
@@ -99,7 +99,7 @@ Every value here is for local development only. Production gets its secrets from
 
 **Uploads fail or a document shows "Failed: File storage is not reachable".** The browser sends each file straight to the storage container (`S3_PUBLIC_ENDPOINT`, `http://localhost:8333` by default). When it cannot (storage not running, or the page's address is missing from `STORAGE_CORS_ORIGINS`, for example `127.0.0.1` instead of `localhost`), the file goes through `svc-ingestion` instead. If that fails too, storage is down: run `npm run infra:up`, then press **Retry** on the document in **Your documents** and pick the same file again, or delete it and upload it anew. A document whose file never arrives is marked failed after 20 minutes (`STALE_UPLOAD_MINUTES`) and when `svc-ingestion` starts.
 
-**A service stops at startup with "INTERNAL_TOKEN is missing" or "AUTH_DEV_BYPASS=true … only works with NODE_ENV=development".** Since sign-in exists, every service needs one of two setups. On your own machine add `NODE_ENV=development` and `AUTH_DEV_BYPASS=true` to `.env` (they are in `.env.example`) and restart. See [Security](security.md#skipping-sign-in-on-your-own-machine).
+**A service stops at startup with "INTERNAL_TOKEN is missing" or "AUTH_DEV_BYPASS=true … only works with NODE_ENV=development".** Since sign-in exists, every service needs one of two setups. `npm run dev` (and `npm start`) adds `NODE_ENV=development` and `AUTH_DEV_BYPASS=true` to a `.env` that has neither them nor `INTERNAL_TOKEN` (`infra/check-env.mjs`, and it copies `.env.example` when there is no `.env`); if you run the services another way, add them yourself and restart. See [Security](security.md#skipping-sign-in-on-your-own-machine).
 
 **Every page shows the sign-in page, or the API answers 401.** `AUTH_DEV_BYPASS` is off and you are not signed in, or svc-auth (port 3020) is not running: `npx nx serve svc-auth`. On localhost the sign-in page tells the two apart: "The sign-in service is not answering" means svc-auth is down.
 
