@@ -101,7 +101,7 @@ Every value here is for local development only. Production gets its secrets from
 
 **A service stops at startup with "INTERNAL_TOKEN is missing" or "AUTH_DEV_BYPASS=true … only works with NODE_ENV=development".** Since sign-in exists, every service needs one of two setups. On your own machine add `NODE_ENV=development` and `AUTH_DEV_BYPASS=true` to `.env` (they are in `.env.example`) and restart. See [Security](security.md#skipping-sign-in-on-your-own-machine).
 
-**Every page shows the sign-in page, or the API answers 401.** `AUTH_DEV_BYPASS` is off and you are not signed in, or svc-auth (port 3020) is not running: `npx nx serve svc-auth`.
+**Every page shows the sign-in page, or the API answers 401.** `AUTH_DEV_BYPASS` is off and you are not signed in, or svc-auth (port 3020) is not running: `npx nx serve svc-auth`. On localhost the sign-in page tells the two apart: "The sign-in service is not answering" means svc-auth is down.
 
 **A port is already in use.** Change the matching `*_PORT` variable in `.env` and run `npm run infra:up` again. If you change `POSTGRES_PORT`, also change the port in the `*_DATABASE_URL` values.
 
