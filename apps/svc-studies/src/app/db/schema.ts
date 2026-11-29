@@ -302,6 +302,55 @@ export const recallLearned = studies.table('recall_learned', {
   learnedOn: date('learned_on').notNull(),
 });
 
+/**
+ * The concepts on a path's map: one per name (ignoring case), each with the
+ * step you met it on and what it is in your words.
+ */
+export const concepts = studies.table(
+  'concepts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pathId: text('path_id').notNull(),
+    stepId: text('step_id'),
+    name: text('name').notNull(),
+    /** The name lower-cased: one concept per name on a map. */
+    nameKey: text('name_key').notNull(),
+    note: text('note'),
+    ai: boolean('ai').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('concepts_path_name_idx').on(table.pathId, table.nameKey),
+  ],
+);
+export type ConceptRow = typeof concepts.$inferSelect;
+
+/** How two concepts of a map relate: "is part of", "enables". */
+export const conceptLinks = studies.table(
+  'concept_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pathId: text('path_id').notNull(),
+    fromId: uuid('from_id')
+      .notNull()
+      .references(() => concepts.id, { onDelete: 'cascade' }),
+    toId: uuid('to_id')
+      .notNull()
+      .references(() => concepts.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    ai: boolean('ai').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('concept_links_pair_idx').on(table.fromId, table.toId),
+    index('concept_links_path_idx').on(table.pathId),
+  ],
+);
+export type ConceptLinkRow = typeof conceptLinks.$inferSelect;
+
 /** What you showed for a stage's checkpoint: a project, a PR, a talk. */
 export const checkpointProofs = studies.table(
   'checkpoint_proofs',

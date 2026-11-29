@@ -2,6 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   CertificationRequest,
+  ConceptDraftDto,
+  ConceptMapDto,
+  ConceptMergeRequest,
+  ConceptUpdateRequest,
   CheckpointProofRequest,
   OutlineDecisionRequest,
   ScoutResourceRequest,
@@ -184,5 +188,43 @@ export class StudiesApi {
 
   decideChange(id: string, request: OutlineDecisionRequest): Observable<void> {
     return this.http.put<void>(`${STUDIES_API}/scout/changes/${id}`, request);
+  }
+
+  // ---- concept map
+  conceptMap(pathId: string): Observable<ConceptMapDto> {
+    return this.http.get<ConceptMapDto>(
+      `${STUDIES_API}/paths/${encodeURIComponent(pathId)}/map`,
+    );
+  }
+
+  /** Adds concepts and links by name; the map comes back as it is now. */
+  mergeConcepts(
+    pathId: string,
+    request: ConceptMergeRequest,
+  ): Observable<ConceptMapDto> {
+    return this.http.post<ConceptMapDto>(
+      `${STUDIES_API}/paths/${encodeURIComponent(pathId)}/map`,
+      request,
+    );
+  }
+
+  updateConcept(id: string, request: ConceptUpdateRequest): Observable<void> {
+    return this.http.put<void>(`${STUDIES_API}/concepts/${id}`, request);
+  }
+
+  removeConcept(id: string): Observable<void> {
+    return this.http.delete<void>(`${STUDIES_API}/concepts/${id}`);
+  }
+
+  removeConceptLink(id: string): Observable<void> {
+    return this.http.delete<void>(`${STUDIES_API}/concept-links/${id}`);
+  }
+
+  /** The concept map draft (AI tool) for one step: nothing is saved. */
+  draftConcepts(stepId: string): Observable<ConceptDraftDto> {
+    return this.http.post<ConceptDraftDto>(
+      `${STUDIES_API}/steps/${encodeURIComponent(stepId)}/map-draft`,
+      {},
+    );
   }
 }

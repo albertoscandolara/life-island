@@ -87,6 +87,7 @@ Every chart is drawn by the design system, so they all share axes, tooltips, leg
 | How is one total split?                              | `<ui-segmented-bar>`                      |
 | A small count per week or month against a goal       | `<li-bars>`                               |
 | How far along, or how much of a budget is used?      | `<ui-progress-bar>` (`tone` for a budget) |
+| How do ideas connect (a concept map)?                | `<ui-concept-map>`                        |
 
 - **Colour follows the thing, never the rank.** Named entities have their own tokens (`--viz-electricity`, `--viz-gross`, `--viz-property-1`…). Anything else (topics, kinds, people) takes the categorical palette in order, `--viz-1` to `--viz-6`, and keeps its slot in every chart of the area. A seventh series goes into `--viz-other` ("Other"). A new named entity gets a token in `semantic.css`, in both themes.
 - **Bars start at zero; lines may not.** Say so when a line's axis does not start at zero.

@@ -63,6 +63,7 @@ import {
   checkpointProofs,
   studyBlocks,
   recallCards,
+  concepts,
   recallLearned,
   stepProgress,
   studyPlans,
@@ -731,6 +732,8 @@ export class StudiesService {
       await tx.delete(pathProgress).where(eq(pathProgress.pathId, pathId));
       await tx.delete(stepProgress).where(eq(stepProgress.pathId, pathId));
       await tx.delete(recallCards).where(eq(recallCards.pathId, pathId));
+      // Links go with their concepts (on delete cascade).
+      await tx.delete(concepts).where(eq(concepts.pathId, pathId));
       await tx
         .delete(checkpointProofs)
         .where(eq(checkpointProofs.pathId, pathId));

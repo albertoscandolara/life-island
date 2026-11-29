@@ -29,6 +29,7 @@ import {
 } from './studies-scout.js';
 import { STUDY_PATH_BUILDER_TOOL } from './studies-builder.js';
 import { STUDY_RECALL_TOOL, STUDY_TEACH_BACK_TOOL } from './studies-recall.js';
+import { STUDY_CONCEPT_MAP_TOOL } from './studies-map.js';
 import { STUDY_BRIEF_TOOL } from './studies-brief.js';
 import {
   FITNESS_WEEKLY_MINUTES_DEFAULT,
@@ -685,6 +686,35 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
         maxTokens: 3000,
         tools: [],
         estimate: { inputTokens: 2500, outputTokens: 900 },
+        always: true,
+      },
+    ],
+  },
+  {
+    id: STUDY_CONCEPT_MAP_TOOL,
+    module: 'studies',
+    name: 'Concept map draft',
+    description:
+      'Reads one step of a path and your notes on it, with the concepts already on the path’s map, and proposes the new concepts the step brings and how they link to the ones you have. You keep what you agree with; nothing is added until you do.',
+    unit: 'draft',
+    trigger: 'on-demand',
+    where: {
+      app: 'island',
+      path: '/studies',
+      label: 'Studies · Concept map',
+    },
+    whenOff: 'You add the concepts and their links yourself.',
+    defaultEnabled: true,
+    steps: [
+      {
+        id: 'draft',
+        label: 'Draft the concepts',
+        modelEnv: 'STUDIES_AI_MODEL',
+        defaultModel: 'claude-sonnet-5-5',
+        effort: 'low',
+        maxTokens: 2000,
+        tools: [],
+        estimate: { inputTokens: 2000, outputTokens: 800 },
         always: true,
       },
     ],

@@ -340,6 +340,13 @@
               Teach it back
             </button>
             }
+            <button
+              type="button"
+              class="li-link li-small"
+              (click)="openMap.emit(path.id)"
+            >
+              Add to the map
+            </button>
           </div>
           @if (notesOpen() === step.id || sp?.notes) { @if (notesOpen() ===
           step.id) {

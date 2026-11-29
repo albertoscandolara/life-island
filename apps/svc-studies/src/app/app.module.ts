@@ -16,6 +16,9 @@ import {
 import { CONFIG, SERVICE_DB, type StudiesConfig } from './config.js';
 import { HealthController } from './health.controller.js';
 import { StudiesController } from './studies/studies.controller.js';
+import { ConceptCoach } from './studies/concept-coach.js';
+import { ConceptMapController } from './studies/concept-map.controller.js';
+import { ConceptMapService } from './studies/concept-map.service.js';
 import { PathBuilder } from './studies/path-builder.js';
 import { RecallCoach } from './studies/recall-coach.js';
 import { WeeklyBrief } from './studies/weekly-brief.js';
@@ -37,7 +40,7 @@ export class AppModule {
     });
     return {
       module: AppModule,
-      controllers: [HealthController, StudiesController],
+      controllers: [HealthController, StudiesController, ConceptMapController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: SERVICE_DB, useValue: svc },
@@ -47,6 +50,8 @@ export class AppModule {
         PathBuilder,
         RecallCoach,
         WeeklyBrief,
+        ConceptCoach,
+        ConceptMapService,
         ...(options.events === false
           ? []
           : [

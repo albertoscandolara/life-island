@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createServiceDb, type ServiceDb } from '@life-island/be-common';
 import { learningPath, pathLevels } from '@life-island/contracts';
 import type {
+  ConceptMapDto,
   DeadlineDto,
   StudiesAttentionDto,
   StudiesOverviewDto,
@@ -61,6 +62,9 @@ describe.skipIf(!configured)(
       await svc.pool.query(
         "delete from studies.recall_cards where path_id in ('ai-coding', '3d')",
       );
+      await svc.pool.query(
+        "delete from studies.concepts where path_id in ('ai-coding', '3d')",
+      );
     });
 
     afterAll(async () => {
@@ -76,6 +80,9 @@ describe.skipIf(!configured)(
       );
       await svc?.pool.query(
         "delete from studies.recall_cards where path_id in ('ai-coding', '3d')",
+      );
+      await svc?.pool.query(
+        "delete from studies.concepts where path_id in ('ai-coding', '3d')",
       );
       await svc?.close();
       await app?.close();
@@ -238,6 +245,101 @@ describe.skipIf(!configured)(
           })
         ).status,
       ).toBe(400);
+    });
+
+    it('grows a concept map by name, and drafts only with the Claude API', async () => {
+      const step = 'ai-coding.foundations.ai-fluency';
+      let map = await json<ConceptMapDto>('POST', '/paths/ai-coding/map', {
+        stepId: step,
+        concepts: [
+          { name: '4D framework', note: 'Four competencies of AI fluency.' },
+          { name: 'Delegation' },
+        ],
+        links: [
+          { from: 'Delegation', to: '4D framework', label: 'is part of' },
+          { from: 'Description', to: '4d FRAMEWORK', label: 'is part of' },
+        ],
+      });
+      expect(map.status).toBe(200);
+      expect(map.body.concepts.map((c) => c.name).sort()).toEqual([
+        '4D framework',
+        'Delegation',
+        'Description',
+      ]);
+      expect(map.body.links).toHaveLength(2);
+      expect(map.body.concepts.every((c) => c.stepId === step)).toBe(true);
+      expect(map.body.ai).toBe(false);
+
+      // The same name again is the same concept: its note is filled in once.
+      map = await json<ConceptMapDto>('POST', '/paths/ai-coding/map', {
+        concepts: [
+          { name: 'delegation', note: 'What the AI does, what you do.' },
+        ],
+        links: [
+          { from: 'Delegation', to: '4D framework', label: 'belongs to' },
+        ],
+      });
+      expect(map.body.concepts).toHaveLength(3);
+      const delegation = map.body.concepts.find((c) => c.name === 'Delegation');
+      expect(delegation?.note).toBe('What the AI does, what you do.');
+      expect(map.body.links.map((l) => l.label).sort()).toEqual([
+        'belongs to',
+        'is part of',
+      ]);
+
+      const description = map.body.concepts.find(
+        (c) => c.name === 'Description',
+      );
+      expect(
+        (
+          await json('PUT', `/concepts/${description?.id}`, {
+            name: 'DELEGATION',
+            note: null,
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await json('PUT', `/concepts/${description?.id}`, {
+            name: 'Description',
+            note: 'Telling the AI what you want.',
+            stepId: null,
+          })
+        ).status,
+      ).toBe(204);
+      expect(
+        (
+          await json(
+            'DELETE',
+            `/concept-links/${map.body.links.find((l) => l.fromId === description?.id)?.id}`,
+          )
+        ).status,
+      ).toBe(204);
+      expect((await json('DELETE', `/concepts/${delegation?.id}`)).status).toBe(
+        204,
+      );
+      map = await json<ConceptMapDto>('GET', '/paths/ai-coding/map');
+      expect(map.body.concepts.map((c) => c.name).sort()).toEqual([
+        '4D framework',
+        'Description',
+      ]);
+      expect(map.body.links).toHaveLength(0);
+
+      expect((await json('GET', '/paths/no-such-path/map')).status).toBe(404);
+      expect(
+        (
+          await json('POST', '/paths/ai-coding/map', {
+            stepId: '3d.foundations.blender',
+            concepts: [{ name: 'Mesh' }],
+          })
+        ).status,
+      ).toBe(400);
+      const draft = await json<{ message: string }>(
+        'POST',
+        `/steps/${step}/map-draft`,
+      );
+      expect(draft.status).toBe(503);
+      expect(draft.body.message).toMatch(/ANTHROPIC_API_KEY|Settings/);
     });
 
     it('keeps a proof for a checkpoint, and puts you on the path’s levels', async () => {

@@ -24,6 +24,8 @@ export * from './lib/tilt/tilt';
 export * from './lib/charts/calendar';
 export * from './lib/charts/calendar-heatmap';
 export * from './lib/charts/column-chart';
+export * from './lib/charts/concept-layout';
+export * from './lib/charts/concept-map';
 export * from './lib/charts/line-chart';
 export * from './lib/charts/scale';
 export * from './lib/charts/segmented-bar';

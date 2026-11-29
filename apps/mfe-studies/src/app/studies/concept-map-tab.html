@@ -1,0 +1,424 @@
+@if (path(); as p) { @let pic = picture(); @let s = step();
+<ui-card [heading]="'How ' + p.name + ' fits together'" class="li-block">
+  <div class="bar">
+    <label class="bar__field">
+      <span>Path</span>
+      <select
+        class="ui-input"
+        (change)="selectPath.emit($any($event.target).value)"
+      >
+        @for (x of paths(); track x.id) {
+        <option [value]="x.id" [selected]="x.id === p.id">
+          {{ x.emblem }} {{ x.name }}
+        </option>
+        }
+      </select>
+    </label>
+    <label class="bar__field">
+      <span>Step you add to</span>
+      <select
+        class="ui-input"
+        (change)="stepId.set($any($event.target).value || null)"
+      >
+        <option value="" [selected]="!stepId()">The whole path</option>
+        @for (ref of steps(); track ref.step.id) {
+        <option [value]="ref.step.id" [selected]="ref.step.id === stepId()">
+          {{ ref.stage.title }} · {{ ref.step.title }}
+        </option>
+        }
+      </select>
+    </label>
+    @if (stepId()) {
+    <label class="li-check bar__check">
+      <input
+        type="checkbox"
+        [checked]="onlyStep()"
+        (change)="onlyStep.set($any($event.target).checked)"
+      />
+      <span>Bring forward what this step added</span>
+    </label>
+    }
+  </div>
+
+  @if (error(); as message) {
+  <p class="li-bad li-small" role="alert">{{ message }}</p>
+  } @if (!map()) {
+  <p class="li-muted">Loading the map…</p>
+  } @else if (pic && pic.nodes.length) {
+  <ui-concept-map
+    [nodes]="pic.nodes"
+    [links]="pic.links"
+    [legend]="pic.legend"
+    [selected]="selectedId()"
+    [highlight]="highlight()"
+    [label]="'Concept map of ' + p.name"
+    (picked)="pick($event)"
+  />
+  <p class="li-small li-muted hint">
+    Pick a concept to see what it links to. Each colour is a stage of the path.
+  </p>
+  } @else {
+  <ui-empty-state heading="Nothing on this map yet" icon="network">
+    <p class="li-muted">
+      Add the main ideas of the step you are on, then link them: “Delegation” is
+      part of “4D framework”. Every step adds a few, until the map shows the
+      whole topic.
+    </p>
+    <button
+      uiButton
+      type="button"
+      (click)="openPaths.emit(p.id)"
+      variant="secondary"
+    >
+      Open the path
+    </button>
+  </ui-empty-state>
+  }
+</ui-card>
+
+@if (selected(); as c) {
+<ui-card [heading]="c.name" class="li-block" id="concept-detail">
+  @if (editing(); as e) {
+  <form
+    class="li-form li-form--narrow"
+    (submit)="$event.preventDefault(); saveEdit(c)"
+  >
+    <label>
+      <span>Name</span>
+      <input
+        class="ui-input"
+        required
+        [attr.maxlength]="nameMax"
+        [value]="e.name"
+        (input)="setEdit({ name: $any($event.target).value })"
+      />
+    </label>
+    <label>
+      <span>What it is, in your words</span>
+      <textarea
+        class="ui-input"
+        rows="2"
+        [attr.maxlength]="noteMax"
+        [value]="e.note"
+        (input)="setEdit({ note: $any($event.target).value })"
+      ></textarea>
+    </label>
+    <div class="li-actions">
+      <button uiButton type="submit" size="sm" [loading]="busy() === 'edit'">
+        Save
+      </button>
+      <button
+        uiButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        (click)="editing.set(null)"
+      >
+        Cancel
+      </button>
+    </div>
+  </form>
+  } @else {
+  <p class="detail__note">
+    @if (c.note) { {{ c.note }} } @else {
+    <span class="li-muted">No note yet: say what it is in your words.</span>
+    }
+  </p>
+  <p class="li-small li-muted">
+    @if (stepTitle(c); as t) { From {{ t }} } @else { About the whole path } @if
+    (c.ai) { · drafted with Claude, kept by you }
+  </p>
+  } @if (selectedLinks().length) {
+  <ul class="li-list links">
+    @for (l of selectedLinks(); track l.id) {
+    <li class="links__row">
+      <span>{{ l.text }}</span>
+      <button
+        uiButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="busy() === l.id"
+        [attr.aria-label]="'Remove the link: ' + l.text"
+        (click)="removeLink(l.id)"
+      >
+        <ui-icon name="x" [size]="14" />
+      </button>
+    </li>
+    }
+  </ul>
+  } @else {
+  <p class="li-small li-muted">
+    Not linked yet: link it to what it relates to.
+  </p>
+  }
+  <div class="li-actions">
+    <button uiButton size="sm" type="button" (click)="linkFrom(c)">
+      <ui-icon name="plus" [size]="14" /> Link it
+    </button>
+    @if (!editing()) {
+    <button
+      uiButton
+      variant="secondary"
+      size="sm"
+      type="button"
+      (click)="startEdit(c)"
+    >
+      <ui-icon name="edit" [size]="14" /> Edit
+    </button>
+    }
+    <button
+      uiButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="removeOpen.set(true)"
+    >
+      <ui-icon name="trash" [size]="14" /> Remove
+    </button>
+  </div>
+</ui-card>
+<ui-confirm-dialog
+  [heading]="'Remove ' + c.name + '?'"
+  confirmLabel="Remove the concept"
+  tone="danger"
+  [busy]="busy() === 'remove'"
+  [open]="removeOpen()"
+  (openChange)="removeOpen.set($event)"
+  (confirmed)="removeConcept(c)"
+>
+  <p>It leaves the map with its links.</p>
+</ui-confirm-dialog>
+}
+
+<ui-card
+  [heading]="s ? 'Add what you learned in ' + s.step.title : 'Add to the map'"
+  class="li-block"
+>
+  <ui-ai-panel
+    heading="Concept map draft"
+    [state]="drafting() ? 'working' : 'idle'"
+    [offline]="!map()?.ai"
+  >
+    <li-ai-tool
+      uiAiPanelActions
+      toolId="studies.concept-map"
+      [compact]="true"
+    />
+    <p class="li-small">
+      Reads this step and your notes on it, with what is already on the map, and
+      proposes the new concepts and how they link to the ones you have. You keep
+      what you agree with.
+    </p>
+    <div class="li-actions">
+      <button
+        uiButton
+        variant="secondary"
+        type="button"
+        [disabled]="!map()?.ai || !stepId()"
+        [loading]="drafting()"
+        (click)="draftStep()"
+      >
+        <ui-icon name="sparkles" [size]="16" /> Draft from this step
+      </button>
+      @if (drafting()) {
+      <ui-ai-status state="working">Reading the step…</ui-ai-status>
+      } @else if (draftError(); as e) {
+      <ui-ai-status state="error">{{ e }}</ui-ai-status>
+      } @else if (!map()?.ai) {
+      <ui-ai-status state="off">Off: add the concepts yourself</ui-ai-status>
+      } @else if (!stepId()) {
+      <span class="li-small li-muted">Choose the step you are on first.</span>
+      }
+    </div>
+  </ui-ai-panel>
+
+  @if (draft(); as d) {
+  <ui-ai-panel kind="result" heading="Keep what you agree with">
+    @if (!d.concepts.length && !d.links.length) {
+    <p class="li-small li-muted">
+      Nothing new in this step for the map: it covers what you have.
+    </p>
+    } @else {
+    <div class="draft">
+      @if (d.concepts.length) {
+      <fieldset class="draft__group">
+        <legend class="li-small">New concepts</legend>
+        @for (c of d.concepts; track c.name) {
+        <label class="li-check draft__item">
+          <input
+            type="checkbox"
+            [checked]="keepConcepts().has(c.name)"
+            (change)="toggleConcept(c.name)"
+          />
+          <span><strong>{{ c.name }}</strong> {{ c.note }}</span>
+        </label>
+        }
+      </fieldset>
+      } @if (d.links.length) {
+      <fieldset class="draft__group">
+        <legend class="li-small">Links</legend>
+        @for (l of d.links; track $index) {
+        <label class="li-check draft__item">
+          <input
+            type="checkbox"
+            [checked]="keepLinks().has($index)"
+            (change)="toggleLink($index)"
+          />
+          <span
+            >{{ l.from }} <em>{{ l.label }}</em> {{ l.to }} @if (isKnown(l.to)
+            && isKnown(l.from)) {
+            <span class="li-muted">(both on your map)</span>
+            }</span
+          >
+        </label>
+        }
+      </fieldset>
+      }
+    </div>
+    }
+    <div class="li-actions">
+      <button
+        uiButton
+        type="button"
+        [loading]="busy() === 'draft'"
+        [disabled]="!keepConcepts().size && !keepLinks().size"
+        (click)="keepDraft()"
+      >
+        Add to the map
+      </button>
+      <button uiButton variant="ghost" type="button" (click)="draft.set(null)">
+        Discard
+      </button>
+    </div>
+  </ui-ai-panel>
+  }
+
+  <div class="add">
+    <form class="li-form" (submit)="$event.preventDefault(); addConcept()">
+      <label>
+        <span>Concept</span>
+        <input
+          class="ui-input"
+          placeholder="Context window"
+          [attr.maxlength]="nameMax"
+          [value]="concept().name"
+          (input)="setConcept({ name: $any($event.target).value })"
+        />
+      </label>
+      <label class="li-form__wide">
+        <span>What it is, in your words (optional)</span>
+        <input
+          class="ui-input"
+          placeholder="How much text the model can read at once"
+          [attr.maxlength]="noteMax"
+          [value]="concept().note"
+          (input)="setConcept({ note: $any($event.target).value })"
+        />
+      </label>
+      <div class="li-actions li-form__wide">
+        <button
+          uiButton
+          type="submit"
+          [disabled]="!concept().name.trim()"
+          [loading]="busy() === 'concept'"
+        >
+          <ui-icon name="plus" [size]="16" /> Add the concept
+        </button>
+      </div>
+    </form>
+
+    <form class="li-form" (submit)="$event.preventDefault(); addLink()">
+      <label>
+        <span>From</span>
+        <input
+          class="ui-input"
+          list="concept-names"
+          placeholder="Delegation"
+          [attr.maxlength]="nameMax"
+          [value]="link().from"
+          (input)="setLink({ from: $any($event.target).value })"
+        />
+      </label>
+      <label>
+        <span>How it relates</span>
+        <input
+          id="concept-link-label"
+          class="ui-input"
+          list="concept-labels"
+          placeholder="is part of"
+          [attr.maxlength]="labelMax"
+          [value]="link().label"
+          (input)="setLink({ label: $any($event.target).value })"
+        />
+      </label>
+      <label>
+        <span>To</span>
+        <input
+          class="ui-input"
+          list="concept-names"
+          placeholder="4D framework"
+          [attr.maxlength]="nameMax"
+          [value]="link().to"
+          (input)="setLink({ to: $any($event.target).value })"
+        />
+      </label>
+      <div class="li-actions li-form__wide">
+        <button
+          uiButton
+          variant="secondary"
+          type="submit"
+          [disabled]="!link().from.trim() || !link().label.trim() || !link().to.trim()"
+          [loading]="busy() === 'link'"
+        >
+          <ui-icon name="plus" [size]="16" /> Link them
+        </button>
+        <span class="li-small li-muted"
+          >A name not on the map yet is added with the link.</span
+        >
+      </div>
+    </form>
+    <datalist id="concept-names">
+      @for (n of names(); track n) {
+      <option [value]="n"></option>
+      }
+    </datalist>
+    <datalist id="concept-labels">
+      @for (l of suggestions; track l) {
+      <option [value]="l"></option>
+      }
+    </datalist>
+  </div>
+</ui-card>
+
+@if (sections().length) {
+<ui-card heading="The map, step by step" class="li-block">
+  @for (sec of sections(); track sec.step?.id ?? 'path') {
+  <section class="section">
+    <h3 class="section__title li-small">
+      @if (sec.step; as st) { {{ sec.stage?.title }} · {{ st.title }} } @else {
+      The whole path }
+    </h3>
+    <ul class="li-list">
+      @for (row of sec.concepts; track row.concept.id) {
+      <li class="concept">
+        <button
+          type="button"
+          class="li-link concept__name"
+          [attr.aria-pressed]="selectedId() === row.concept.id"
+          (click)="pick(row.concept.id)"
+        >
+          {{ row.concept.name }}
+        </button>
+        @if (row.concept.note) {
+        <span class="li-muted li-small">{{ row.concept.note }}</span>
+        } @for (l of row.links; track l.id) {
+        <span class="li-small concept__link">→ {{ l.text }}</span>
+        }
+      </li>
+      }
+    </ul>
+  </section>
+  }
+</ui-card>
+} }
