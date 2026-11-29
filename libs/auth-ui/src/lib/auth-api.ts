@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -55,6 +55,11 @@ export class AuthState {
   private loading: Promise<AuthSession | null> | null = null;
 
   readonly session = this.current.asReadonly();
+  /**
+   * The last check got no answer from svc-auth (not running, or failed to
+   * start): not the same as being signed out, so the sign-in page says so.
+   */
+  readonly unreachable = signal(false);
   readonly user = computed(() => this.current()?.user ?? null);
   readonly isOwner = computed(() => this.current()?.user.role === 'owner');
 
@@ -66,10 +71,14 @@ export class AuthState {
       )
         .then((session) => {
           this.current.set(session);
+          this.unreachable.set(false);
           return session;
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           this.current.set(null);
+          this.unreachable.set(
+            !(error instanceof HttpErrorResponse && error.status === 401),
+          );
           return null;
         });
     return this.loading;

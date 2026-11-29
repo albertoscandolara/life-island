@@ -17,7 +17,21 @@ import { AuthState, authError } from './auth-api';
 import { safeNext } from './sign-in-guard';
 import { TwoFactorSetup } from './two-factor-setup';
 
-type Step = 'loading' | 'setup' | 'sign-in' | 'code' | 'invite' | 'two-factor';
+type Step =
+  | 'loading'
+  | 'offline'
+  | 'setup'
+  | 'sign-in'
+  | 'code'
+  | 'invite'
+  | 'two-factor';
+
+/** This page runs on your own machine (npm start), where sign-in can be skipped. */
+export function isLocalHost(
+  host = globalThis.location?.hostname ?? '',
+): boolean {
+  return ['localhost', '127.0.0.1', '[::1]', '::1'].includes(host);
+}
 
 /**
  * The door of the island: sign in (with the two-factor code when it is on),
@@ -36,6 +50,25 @@ type Step = 'loading' | 'setup' | 'sign-in' | 'code' | 'invite' | 'two-factor';
         @switch (step()) {
           @case ('loading') {
             <p class="door__hint">Checking who you are…</p>
+          }
+          @case ('offline') {
+            <ui-alert tone="warning">
+              The sign-in service is not answering, so the island cannot tell
+              who you are.
+            </ui-alert>
+            @if (local) {
+              <p class="door__hint">
+                On your own machine: check that svc-auth started (its lines in
+                the <code>npm start</code> terminal, or
+                <code>npx nx serve svc-auth</code>), and that
+                <code>.env</code> has <code>NODE_ENV=development</code> and
+                <code>AUTH_DEV_BYPASS=true</code> to skip sign-in. Restart, then
+                try again.
+              </p>
+            } @else {
+              <p class="door__hint">Try again in a moment.</p>
+            }
+            <button uiButton type="button" (click)="retry()">Try again</button>
           }
           @case ('setup') {
             <form class="door__form" (submit)="setup($event)">
@@ -182,6 +215,14 @@ type Step = 'loading' | 'setup' | 'sign-in' | 'code' | 'invite' | 'two-factor';
               <button uiButton type="submit" [loading]="busy()">
                 {{ step() === 'code' ? 'Check the code' : 'Sign in' }}
               </button>
+              @if (local && step() === 'sign-in') {
+                <p class="door__hint">
+                  On your own machine you can skip sign-in: put
+                  <code>NODE_ENV=development</code> and
+                  <code>AUTH_DEV_BYPASS=true</code> in <code>.env</code> and
+                  restart.
+                </p>
+              }
             </form>
           }
         }
@@ -217,6 +258,10 @@ type Step = 'loading' | 'setup' | 'sign-in' | 'code' | 'invite' | 'two-factor';
       font-size: var(--text-sm);
       text-align: start;
     }
+    .door__hint code {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+    }
   `,
 })
 export class SignInPage {
@@ -225,6 +270,7 @@ export class SignInPage {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly step = signal<Step>('loading');
+  protected readonly local = isLocalHost();
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly email = signal('');
@@ -270,10 +316,16 @@ export class SignInPage {
     const session = await this.auth.load(true);
     if (session?.ready) return this.finish();
     if (session) return this.step.set('two-factor');
+    if (this.auth.unreachable()) return this.step.set('offline');
     const setup = await this.auth
       .setupNeeded()
       .catch(() => ({ needed: false }));
     this.step.set(setup.needed ? 'setup' : 'sign-in');
+  }
+
+  protected retry(): void {
+    this.step.set('loading');
+    void this.start();
   }
 
   protected value(event: Event): string {
