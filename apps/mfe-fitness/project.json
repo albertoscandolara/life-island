@@ -18,7 +18,8 @@
       "defaultConfiguration": "production",
       "options": {
         "cacheExternalArtifacts": true,
-        "tsConfig": "apps/mfe-fitness/tsconfig.federation.json"
+        "tsConfig": "apps/mfe-fitness/tsconfig.federation.json",
+        "cachePath": ".angular/nf-cache/mfe-fitness"
       },
       "configurations": {
         "production": {
@@ -39,7 +40,8 @@
         "cacheExternalArtifacts": true,
         "dev": true,
         "devServer": true,
-        "port": 0
+        "port": 0,
+        "cachePath": ".angular/nf-cache/mfe-fitness"
       },
       "continuous": true
     },

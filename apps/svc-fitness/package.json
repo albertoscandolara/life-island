@@ -14,6 +14,9 @@
     "targets": {
       "serve": {
         "continuous": true,
+        "readyWhen": {
+          "logMatches": "svc-fitness listening on"
+        },
         "dependsOn": [
           "build"
         ],

@@ -14,6 +14,9 @@
     "targets": {
       "serve": {
         "continuous": true,
+        "readyWhen": {
+          "logMatches": "svc-parse-worker started with the"
+        },
         "dependsOn": [
           "build"
         ],

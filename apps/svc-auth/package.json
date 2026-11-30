@@ -14,6 +14,9 @@
     "targets": {
       "serve": {
         "continuous": true,
+        "readyWhen": {
+          "logMatches": "svc-auth listening on"
+        },
         "dependsOn": [
           "build"
         ],

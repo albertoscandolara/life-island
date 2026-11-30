@@ -14,6 +14,9 @@
     "targets": {
       "serve": {
         "continuous": true,
+        "readyWhen": {
+          "logMatches": "svc-agenda listening on"
+        },
         "dependsOn": [
           "build"
         ],
