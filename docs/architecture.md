@@ -140,6 +140,8 @@ life-island/
 
 Naming: Angular remotes are `mfe-<module>`, Nest services `svc-<module>`. Nx tags: `type:app | type:lib`, `scope:<module> | scope:shared`. Lint fails if an app imports from another app, or a `scope:groceries` lib from `scope:tax730`.
 
+An Angular lib (`libs/*-ui`, `design-system`, `scene-kit`) lists `exports` in its `package.json` (`".": { "@life-island/source": "./src/index.ts", … }`). The apps find it through `tsconfig.angular.json`, which Nx does not read: without `exports`, Nx would not see that the apps use it, so `nx affected` would skip them and a cached build would not notice a change in it.
+
 ## Database
 
 One PostgreSQL instance in Docker, one schema per service, each service connecting with its own login role, so it physically cannot read other services' tables.
@@ -551,7 +553,7 @@ Every new module (sport, travel, bills) or feature goes through this list before
 - [ ] Target schemas in `libs/contracts` as versioned Zod (`<module>.<entity>@1`), registered in the catalog on startup
 - [ ] Consumer for `record.approved` on its target keys, idempotent via a unique `source_staging_id`, replying `record.loaded` / `record.load_failed`
 - [ ] OpenAPI published; FE client generated with orval
-- [ ] `apps/mfe-<module>` remote exposing `./routes`, added to the federation manifest, runnable standalone
+- [ ] `apps/mfe-<module>` remote exposing `./routes`, added to the federation manifest, runnable standalone; its `build` target is cached like the others (`cache`, `inputs`, `outputs: {workspaceRoot}/dist/apps/mfe-<module>`), which `npm run dev` relies on to serve it from its build
 - [ ] Only design-system components and semantic tokens; Stylelint passes
 - [ ] Reading matter that is not data (what it is, how it works, a glossary) in the page's `<ui-info-guide>`, not on the page (docs/guides/life-island-app.md, Guides)
 - [ ] Entities it owns published at `GET /entities`, new ones confirmed before they link, and every mention shown with `<li-entity-link>` (docs/guides/entities.md)

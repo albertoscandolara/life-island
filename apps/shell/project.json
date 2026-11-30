@@ -8,6 +8,13 @@
   "targets": {
     "build": {
       "executor": "@angular-architects/native-federation:build",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tsconfig.angular.json"
+      ],
+      "outputs": ["{workspaceRoot}/dist/apps/shell"],
       "options": {
         "cacheExternalArtifacts": true,
         "tsConfig": "apps/shell/tsconfig.federation.json"
@@ -123,6 +130,16 @@
         "development": {
           "buildTarget": "shell:esbuild:development"
         }
+      }
+    },
+    "serve-areas": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node infra/dev/serve-areas.mjs"
+      },
+      "metadata": {
+        "description": "Serves the areas and the documents app from their builds and rebuilds them on change (npm run dev)."
       }
     }
   }

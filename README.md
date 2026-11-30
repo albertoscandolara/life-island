@@ -51,9 +51,11 @@ Then, every time, one command starts everything:
 npm start
 ```
 
-It starts the Docker infrastructure and waits until it is healthy (`npm run infra:up`), adds any schema your database is missing (`npm run db:upgrade`, safe to repeat), then runs every app and service in watch mode (`npm run dev`, which is `nx run-many -t serve`). The first start builds everything, so give it a minute or two. Stop it with Ctrl+C; the infrastructure keeps running until `npm run infra:down`.
+It starts the Docker infrastructure and waits until it is healthy (`npm run infra:up`), adds any schema your database is missing (`npm run db:upgrade`, safe to repeat), then runs the island (`npm run dev`): every service and the shell in watch mode, and the areas and the documents app from their builds, served by one small process (`shell:serve-areas`) and rebuilt by themselves when their files change (refresh the page to see the result). The first start builds everything, so give it two or three minutes; later starts reuse Nx's cache and take seconds. Stop it with Ctrl+C; the infrastructure keeps running until `npm run infra:down`.
 
-When the infrastructure is already up, `npm run dev` alone restarts the apps and services. To run only some of them, name them: `npx nx run-many -t serve -p svc-people mfe-people shell`, or one at a time with `npx nx serve <project>`.
+To work on an area with live reload, name it: `npm start -- money` (or `npm run dev -- money cars`, or `documents`). Only the areas you name get their own Angular dev server: each costs 1 to 1.5 GB of memory, which is why they are not all started (`npm run dev -- all` does, and needs about 20 GB).
+
+When the infrastructure is already up, `npm run dev` alone restarts the apps and services. To run only some of them: `npx nx run-many -t serve -p svc-people mfe-people shell`, or one at a time with `npx nx serve <project>`.
 
 | Open                                | What                                                     | Started by                                                                    |
 | ----------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |

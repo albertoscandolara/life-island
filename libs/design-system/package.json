@@ -6,5 +6,12 @@
     "@angular/core": "^22.2.0"
   },
   "sideEffects": false,
-  "private": true
+  "private": true,
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "@life-island/source": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
 }

@@ -70,6 +70,19 @@
   ],
   "analytics": false,
   "targetDefaults": {
+    "lint": {
+      "inputs": [
+        "default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        "{workspaceRoot}/tsconfig.angular.json",
+        "^{projectRoot}/package.json",
+        "^{projectRoot}/project.json",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
+    },
     "test": {
       "dependsOn": ["^build"]
     },
