@@ -31,22 +31,22 @@ npm run test:integration   # also runs the tests that need Postgres and NATS
 
 ## Everyday commands
 
-| Command                         | What it does                                                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `npm start`                     | Starts the infrastructure, applies `db:upgrade`, then serves every app and service (`npm run dev`)                                |
-| `npm run dev`                   | Serves every app and service in watch mode (`nx run-many -t serve`); installs missing packages first; needs the infrastructure up |
-| `npm run infra:up`              | Starts the Docker stack in the background and waits for health checks                                                             |
-| `npm run infra:down`            | Stops the stack and keeps the data volumes                                                                                        |
-| `npm run infra:reset`           | Stops the stack and **deletes** the volumes. The database init scripts run again on the next `infra:up`                           |
-| `npm run db:check-isolation`    | Verifies each service role can only see its own schema                                                                            |
-| `npm run test:integration`      | Loads `.env` and runs every project's tests, including the integration tests, bypassing the Nx cache                              |
-| `npx nx graph`                  | Opens the interactive project graph in the browser                                                                                |
-| `npx nx run-many -t <target>`   | Runs a target (`lint`, `test`, `build`, `typecheck`) for every project                                                            |
-| `npx nx affected -t <target>`   | Runs a target only for projects changed since `main`                                                                              |
-| `npx nx <target> <project>`     | Runs one target for one project, e.g. `npx nx test be-common`                                                                     |
-| `npx nx show project <project>` | Lists a project's targets and how they were inferred                                                                              |
-| `npx nx format:write`           | Formats changed files with Prettier                                                                                               |
-| `npx nx sync`                   | Updates TypeScript project references after you add a dependency between projects                                                 |
+| Command                         | What it does                                                                                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm start`                     | Starts the infrastructure, applies `db:upgrade`, then serves every app and service (`npm run dev`)                                                                                                                           |
+| `npm run dev [area…]`           | Serves the services and the shell in watch mode and the areas from their builds, rebuilt on change; named areas (`npm run dev -- money`) get a live dev server; installs missing packages first; needs the infrastructure up |
+| `npm run infra:up`              | Starts the Docker stack in the background and waits for health checks                                                                                                                                                        |
+| `npm run infra:down`            | Stops the stack and keeps the data volumes                                                                                                                                                                                   |
+| `npm run infra:reset`           | Stops the stack and **deletes** the volumes. The database init scripts run again on the next `infra:up`                                                                                                                      |
+| `npm run db:check-isolation`    | Verifies each service role can only see its own schema                                                                                                                                                                       |
+| `npm run test:integration`      | Loads `.env` and runs every project's tests, including the integration tests, bypassing the Nx cache                                                                                                                         |
+| `npx nx graph`                  | Opens the interactive project graph in the browser                                                                                                                                                                           |
+| `npx nx run-many -t <target>`   | Runs a target (`lint`, `test`, `build`, `typecheck`) for every project                                                                                                                                                       |
+| `npx nx affected -t <target>`   | Runs a target only for projects changed since `main`                                                                                                                                                                         |
+| `npx nx <target> <project>`     | Runs one target for one project, e.g. `npx nx test be-common`                                                                                                                                                                |
+| `npx nx show project <project>` | Lists a project's targets and how they were inferred                                                                                                                                                                         |
+| `npx nx format:write`           | Formats changed files with Prettier                                                                                                                                                                                          |
+| `npx nx sync`                   | Updates TypeScript project references after you add a dependency between projects                                                                                                                                            |
 
 ## Settings (`.env`)
 
@@ -88,6 +88,10 @@ Every value here is for local development only. Production gets its secrets from
 ## Troubleshooting
 
 **`npm run dev` stops everything, or says "Successfully ran target serve" and nothing runs.** One app or service crashed, and Nx stops all the others when that happens. Its error is in its own output, not in the summary. Start it alone so the output prints straight to the terminal, for example `npx nx serve svc-parse-worker --tui=false`, and read the last lines. While `npm run dev` runs, you can also select a task with the arrow keys and press Space to see its output.
+
+**An area shows an old version, or a change does not appear.** Areas you did not name in `npm run dev -- <area>` are served from their builds. A change under `apps/mfe-*`, `apps/documents` or `libs/` rebuilds them by itself: the `shell:serve-areas` task says "Areas up to date" when it is done, then refresh the page. If it says "Some areas did not build", the build error is printed above it. For live reload while you code an area, restart with `npm run dev -- <area>`.
+
+**An area or the documents app says "cannot listen on port …".** Another `npm run dev` or `nx serve` is still running, often one left behind by a closed terminal. Stop it (or close its terminal) and start again.
 
 **The Documents app says "The parse worker is not running".** The worker has not reported in for over a minute, so nothing is read: neither Parse now nor the daily run. Run `npx nx serve svc-parse-worker --tui=false` and read its error. Common causes: `PARSER` is neither `claude` nor `fake`, or no `ANTHROPIC_API_KEY`; the infrastructure is down (`npm run infra:up`); the database is missing a newer column (`npm run db:upgrade`). When it runs, it prints `svc-parse-worker started with the … parser` and reads the waiting documents.
 

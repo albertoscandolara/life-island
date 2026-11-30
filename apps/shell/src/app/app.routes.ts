@@ -1,7 +1,14 @@
 import { loadRemoteModule } from '@angular-architects/native-federation';
 import { inject } from '@angular/core';
 import { Router, type Route, type Routes } from '@angular/router';
-import { SIGN_IN_PATH, signInGuard } from '@life-island/auth-ui';
+// auth-ui is in the main bundle already (the interceptor and guard), so its
+// pages are imported statically: a lazy import would split nothing off.
+import {
+  AccountPage,
+  SignInPage,
+  SIGN_IN_PATH,
+  signInGuard,
+} from '@life-island/auth-ui';
 import { ModuleUnavailable } from './module-unavailable';
 
 /**
@@ -143,8 +150,7 @@ const islandRoutes: Route[] = [
   },
   {
     path: 'account',
-    loadComponent: () =>
-      import('@life-island/auth-ui').then((m) => m.AccountPage),
+    component: AccountPage,
     title: 'Your account · Life Island',
   },
   { path: '**', redirectTo: '' },
@@ -153,8 +159,7 @@ const islandRoutes: Route[] = [
 export const appRoutes: Route[] = [
   {
     path: SIGN_IN_PATH,
-    loadComponent: () =>
-      import('@life-island/auth-ui').then((m) => m.SignInPage),
+    component: SignInPage,
     title: 'Sign in · Life Island',
   },
   { path: '', canActivateChild: [signInGuard], children: islandRoutes },

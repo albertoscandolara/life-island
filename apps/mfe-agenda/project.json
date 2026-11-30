@@ -8,6 +8,13 @@
   "targets": {
     "build": {
       "executor": "@angular-architects/native-federation:build",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tsconfig.angular.json"
+      ],
+      "outputs": ["{workspaceRoot}/dist/apps/mfe-agenda"],
       "defaultConfiguration": "production",
       "options": {
         "cacheExternalArtifacts": true,

@@ -8,6 +8,18 @@
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
   "references": [
     {
+      "path": "../../libs/design-system"
+    },
+    {
+      "path": "../../libs/settings-ui"
+    },
+    {
+      "path": "../../libs/entities-ui"
+    },
+    {
+      "path": "../../libs/auth-ui"
+    },
+    {
       "path": "../../libs/contracts/tsconfig.lib.json"
     }
   ]

@@ -8,6 +8,21 @@
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
   "references": [
     {
+      "path": "../../libs/scene-kit"
+    },
+    {
+      "path": "../../libs/records-ui"
+    },
+    {
+      "path": "../../libs/settings-ui"
+    },
+    {
+      "path": "../../libs/entities-ui"
+    },
+    {
+      "path": "../../libs/design-system"
+    },
+    {
       "path": "../../libs/contracts/tsconfig.lib.json"
     }
   ]

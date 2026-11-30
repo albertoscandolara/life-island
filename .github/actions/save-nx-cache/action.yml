@@ -1,0 +1,17 @@
+name: Save the Nx cache
+description: Saves this job's Nx cache for the next run (the pair of ./.github/actions/setup).
+
+inputs:
+  nx-cache:
+    description: Name of this job's Nx cache, as given to ./.github/actions/setup.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/save@v5
+      with:
+        path: |
+          .nx/cache
+          .nx/workspace-data/*.db
+        key: nx-${{ inputs.nx-cache }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}

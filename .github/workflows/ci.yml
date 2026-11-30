@@ -20,54 +20,59 @@ env:
   NX_MAX_CACHE_SIZE: 2GB
 
 jobs:
-  # Everything that needs no database: format, lint, build, typecheck and the
-  # unit tests of the apps and libs that have no integration tests.
-  checks:
+  # The checks that need no database, split in three jobs that run side by
+  # side: one runner has two cores, and together they took 8 to 10 minutes.
+
+  # Formatting, workspace sync, styles and lint.
+  static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-node@v5
+      - uses: ./.github/actions/setup
         with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      # Sets NX_BASE and NX_HEAD so `nx affected` compares against the last green main.
-      - uses: nrwl/nx-set-shas@v5
-
-      - name: Restore Nx cache
-        id: nx-cache
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            .nx/cache
-            .nx/workspace-data/*.db
-          key: nx-checks-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: nx-checks-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
-      # Nx names its cache index after the machine id, and every runner has a
-      # new one: rename the restored index so this runner finds its entries.
-      - name: Adopt the restored Nx cache
-        run: tools/ci/adopt-nx-cache.sh
-
+          nx-cache: static
       - run: npx nx format:check
       - run: npx nx sync:check
       - run: npm run lint:styles
-      - run: npx nx affected -t lint build typecheck
-      - run: npx nx affected -t test --exclude='svc-*,be-common'
-
-      - name: Save Nx cache
-        if: always() && steps.nx-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+      - run: npx nx affected -t lint
+      - if: always()
+        uses: ./.github/actions/save-nx-cache
         with:
-          path: |
-            .nx/cache
-            .nx/workspace-data/*.db
-          key: nx-checks-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          nx-cache: static
+
+  # Builds (the services, libs, areas, shell and documents) and typecheck.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          nx-cache: build
+      - run: npx nx affected -t build typecheck
+      - if: always()
+        uses: ./.github/actions/save-nx-cache
+        with:
+          nx-cache: build
+
+  # Unit tests of the apps and libs that have no integration tests.
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          nx-cache: unit
+      - run: npx nx affected -t test --exclude='svc-*,be-common'
+      - if: always()
+        uses: ./.github/actions/save-nx-cache
+        with:
+          nx-cache: unit
 
   # The services and be-common have integration tests against the compose stack.
   integration:
@@ -106,31 +111,9 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-node@v5
+      - uses: ./.github/actions/setup
         with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      # Sets NX_BASE and NX_HEAD so `nx affected` compares against the last green main.
-      - uses: nrwl/nx-set-shas@v5
-
-      - name: Restore Nx cache
-        id: nx-cache
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            .nx/cache
-            .nx/workspace-data/*.db
-          key: nx-integration-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: nx-integration-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
-      # Nx names its cache index after the machine id, and every runner has a
-      # new one: rename the restored index so this runner finds its entries.
-      - name: Adopt the restored Nx cache
-        run: tools/ci/adopt-nx-cache.sh
+          nx-cache: integration
 
       - name: Start infrastructure
         run: npm run infra:up
@@ -149,11 +132,7 @@ jobs:
         if: always()
         run: npm run infra:down
 
-      - name: Save Nx cache
-        if: always() && steps.nx-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+      - if: always()
+        uses: ./.github/actions/save-nx-cache
         with:
-          path: |
-            .nx/cache
-            .nx/workspace-data/*.db
-          key: nx-integration-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          nx-cache: integration
