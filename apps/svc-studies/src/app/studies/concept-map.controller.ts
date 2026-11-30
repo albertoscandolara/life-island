@@ -44,6 +44,13 @@ export class ConceptMapController {
     );
   }
 
+  /** Drafts the map again from your completed steps, in the background. */
+  @Post('paths/:pathId/map/rebuild')
+  @HttpCode(202)
+  rebuild(@Param('pathId') pathId: string): Promise<ConceptMapDto> {
+    return this.maps.rebuild(pathId);
+  }
+
   @Put('concepts/:id')
   @HttpCode(204)
   update(

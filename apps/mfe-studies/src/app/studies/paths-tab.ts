@@ -162,22 +162,18 @@ export class PathsTab {
       ) ??
       this.paths()[0],
   );
-  /** What the resource scout found for each step: pinned first. */
-  protected readonly scouted = computed(() => {
-    const byStep = new Map<string, ScoutResourceDto[]>();
-    for (const r of this.data().scout.resources) {
-      const list = byStep.get(r.stepId) ?? [];
-      list.push(r);
-      byStep.set(r.stepId, list);
-    }
-    for (const list of byStep.values())
-      list.sort(
-        (a, b) =>
-          Number(b.status === 'pinned') - Number(a.status === 'pinned') ||
-          b.foundAt.localeCompare(a.foundAt),
-      );
-    return byStep;
-  });
+  /** The scout's finds you added to each step: they sit with its resources. */
+  protected readonly pinnedOf = computed(() =>
+    byStep(this.data().scout.resources.filter((r) => r.status === 'pinned')),
+  );
+  /** What the resource scout found for each step and waits for you, newest first. */
+  protected readonly foundOf = computed(() =>
+    byStep(
+      this.data()
+        .scout.resources.filter((r) => r.status === 'suggested')
+        .sort((a, b) => b.foundAt.localeCompare(a.foundAt)),
+    ),
+  );
   protected readonly progress = computed(() => {
     const path = this.selected();
     return path ? this.progressOf().get(path.id) : undefined;
@@ -408,7 +404,19 @@ export class PathsTab {
     );
   }
 
-  /** Pin a resource the scout found (or keep a flagged one), or dismiss it for good. */
+  /** Takes a hand-picked resource off the step. */
+  protected removeHandPicked(stepId: string, label: string): void {
+    this.run(
+      `${stepId}|${label}`,
+      this.api.removeStepResource(stepId, label),
+      'Could not remove the resource.',
+    );
+  }
+
+  /**
+   * Adds a resource the scout found to its step (or keeps a flagged one), or
+   * takes it away for good: the scout will not suggest it again.
+   */
   protected decide(
     resource: ScoutResourceDto,
     status: 'pinned' | 'dismissed',
@@ -419,4 +427,13 @@ export class PathsTab {
       'Could not save your choice.',
     );
   }
+}
+
+function byStep(
+  resources: readonly ScoutResourceDto[],
+): Map<string, ScoutResourceDto[]> {
+  const map = new Map<string, ScoutResourceDto[]>();
+  for (const r of resources)
+    map.set(r.stepId, [...(map.get(r.stepId) ?? []), r]);
+  return map;
 }

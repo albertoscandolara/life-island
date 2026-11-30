@@ -20,6 +20,7 @@ import {
   CONCEPT_MAP_INSTRUCTIONS,
   cleanDraft,
   draftInput,
+  type MapEntry,
 } from './concept-map.js';
 
 const DRAFT_STEP: AiAssistantStep = {
@@ -27,13 +28,13 @@ const DRAFT_STEP: AiAssistantStep = {
   label: 'Draft the concepts',
   system: CONCEPT_MAP_INSTRUCTIONS,
   userTemplate:
-    '<step>\n{path, stage, step, what it covers and what you can do after it}\n</step>\n\n<notes>\n{your notes on the step, if any}\n</notes>\n\n<map>\n{the names of the concepts already on the map}\n</map>',
+    '<step>\n{path, stage, step, what it covers and what you can do after it}\n</step>\n\n<notes>\n{your notes on the step, if any}\n</notes>\n\n<map>\n{the concepts already on the map, by the step they came from}\n</map>',
   outputFormat: 'conceptDraftOutput',
   effort: 'low',
   maxTokens: 2000,
 };
 
-/** The concept map draft (studies.concept-map): concepts and links for one step. */
+/** The concept map draft (studies.concept-map): a completed step's concepts and links. */
 @Injectable()
 export class ConceptCoach implements OnApplicationBootstrap {
   private readonly assistant: AiAssistant;
@@ -63,7 +64,7 @@ export class ConceptCoach implements OnApplicationBootstrap {
   async draft(
     material: string,
     notes: string | null,
-    existing: readonly string[],
+    existing: readonly MapEntry[],
   ): Promise<
     Pick<ConceptDraftOutput, 'concepts' | 'links'> & { model: string }
   > {
@@ -78,7 +79,13 @@ export class ConceptCoach implements OnApplicationBootstrap {
       user: draftInput(material, notes, existing),
       output: conceptDraftOutputSchema,
     });
-    return { ...cleanDraft(output, existing), model };
+    return {
+      ...cleanDraft(
+        output,
+        existing.map((e) => e.name),
+      ),
+      model,
+    };
   }
 }
 

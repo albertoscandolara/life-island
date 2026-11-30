@@ -42,6 +42,12 @@
 
   @if (error(); as message) {
   <p class="li-bad li-small" role="alert">{{ message }}</p>
+  } @if (map()?.building) {
+  <p class="li-small">
+    <ui-ai-status state="working"
+      >Adding the concepts of your completed steps…</ui-ai-status
+    >
+  </p>
   } @if (!map()) {
   <p class="li-muted">Loading the map…</p>
   } @else if (pic && pic.nodes.length) {
@@ -60,9 +66,9 @@
   } @else {
   <ui-empty-state heading="Nothing on this map yet" icon="network">
     <p class="li-muted">
-      Add the main ideas of the step you are on, then link them: “Delegation” is
-      part of “4D framework”. Every step adds a few, until the map shows the
-      whole topic.
+      The map organises what you studied. Mark a step done and its core concepts
+      appear here, linked to the steps before it, until the map shows the whole
+      topic.
     </p>
     <button
       uiButton
@@ -206,9 +212,10 @@
       [compact]="true"
     />
     <p class="li-small">
-      Reads this step and your notes on it, with what is already on the map, and
-      proposes the new concepts and how they link to the ones you have. You keep
-      what you agree with.
+      When you mark a step done, Claude reads it and your notes on it and adds
+      its core concepts here, each linked to what you learned in the steps
+      before. Draft a step again to choose what to keep, or rebuild the whole
+      map from your completed steps.
     </p>
     <div class="li-actions">
       <button
@@ -230,6 +237,15 @@
       } @else if (!stepId()) {
       <span class="li-small li-muted">Choose the step you are on first.</span>
       }
+      <button
+        uiButton
+        variant="ghost"
+        type="button"
+        [disabled]="!map()?.ai || map()?.building"
+        (click)="rebuildOpen.set(true)"
+      >
+        <ui-icon name="refresh" [size]="16" /> Rebuild from completed steps
+      </button>
     </div>
   </ui-ai-panel>
 
@@ -390,6 +406,23 @@
     </datalist>
   </div>
 </ui-card>
+
+<ui-confirm-dialog
+  [heading]="'Rebuild the map of ' + p.name + '?'"
+  confirmLabel="Rebuild the map"
+  tone="danger"
+  [busy]="busy() === 'rebuild'"
+  [open]="rebuildOpen()"
+  (openChange)="rebuildOpen.set($event)"
+  (confirmed)="rebuild()"
+>
+  <p>
+    The concepts Claude added go, even the ones you edited, with their links.
+    Then Claude adds the core concepts of each step you completed, in the path's
+    order, each linked to the steps before. The concepts you added yourself
+    stay.
+  </p>
+</ui-confirm-dialog>
 
 @if (sections().length) {
 <ui-card heading="The map, step by step" class="li-block">

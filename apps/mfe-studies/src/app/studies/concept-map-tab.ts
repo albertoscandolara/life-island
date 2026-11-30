@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -51,8 +52,10 @@ interface LinkForm {
 
 /**
  * Concept map: the ideas of one path and how they connect, grown step by
- * step. You add concepts and links yourself, or keep what the draft (AI tool
- * studies.concept-map) proposes for a step. The same map is listed as text.
+ * step. It organises what you studied: a step you mark done adds its core
+ * concepts, linked to the steps before it (AI tool studies.concept-map), and
+ * Rebuild drafts the map again from your completed steps. You add, link, edit
+ * and remove concepts yourself too. The same map is listed as text.
  */
 @Component({
   selector: 'studies-concept-map',
@@ -104,6 +107,9 @@ export class ConceptMapTab {
   protected readonly keepLinks = signal<ReadonlySet<number>>(new Set());
   protected readonly drafting = signal(false);
   protected readonly draftError = signal<string | null>(null);
+  protected readonly rebuildOpen = signal(false);
+  /** Checks again while Claude works on the map. */
+  private poll: ReturnType<typeof setTimeout> | null = null;
 
   /** Your paths first (followed or paused), then the rest. */
   protected readonly paths = computed(() => {
@@ -180,6 +186,7 @@ export class ConceptMapTab {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopPolling());
     // A new path: its map, and the step you are on.
     effect(() => {
       if (!this.currentId()) return;
@@ -197,13 +204,48 @@ export class ConceptMapTab {
   }
 
   protected load(pathId: string): void {
+    this.stopPolling();
     this.api.conceptMap(pathId).subscribe({
       next: (map) => {
-        this.map.set(map);
+        if (map.pathId !== this.currentId()) return;
+        this.show(map);
         this.error.set(null);
       },
       error: (e: unknown) =>
         this.error.set(errorText(e, 'Could not load the concept map.')),
+    });
+  }
+
+  /** Shows a map, and checks again in a few seconds while Claude builds it. */
+  private show(map: ConceptMapDto): void {
+    this.map.set(map);
+    this.stopPolling();
+    if (map.building) this.poll = setTimeout(() => this.load(map.pathId), 3000);
+  }
+
+  private stopPolling(): void {
+    if (this.poll) clearTimeout(this.poll);
+    this.poll = null;
+  }
+
+  /** Drafts the map again from your completed steps; your own concepts stay. */
+  protected rebuild(): void {
+    const path = this.path();
+    if (!path) return;
+    this.busy.set('rebuild');
+    this.api.rebuildMap(path.id).subscribe({
+      next: (map) => {
+        this.busy.set(null);
+        this.rebuildOpen.set(false);
+        this.selectedId.set(null);
+        this.show(map);
+        this.error.set(null);
+      },
+      error: (e: unknown) => {
+        this.busy.set(null);
+        this.rebuildOpen.set(false);
+        this.error.set(errorText(e, 'Could not rebuild the map.'));
+      },
     });
   }
 
@@ -339,7 +381,7 @@ export class ConceptMapTab {
     this.api.mergeConcepts(path.id, request).subscribe({
       next: (map) => {
         this.busy.set(null);
-        this.map.set(map);
+        this.show(map);
         this.error.set(null);
         done();
       },

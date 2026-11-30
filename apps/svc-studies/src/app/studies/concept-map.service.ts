@@ -2,12 +2,15 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { ServiceDb } from '@life-island/be-common';
 import {
   conceptKey,
   learningPath,
+  pathSteps,
   type ConceptDraftDto,
   type ConceptMapDto,
   type ConceptMerge,
@@ -17,16 +20,30 @@ import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { SERVICE_DB } from '../config.js';
 import { conceptLinks, concepts, stepProgress } from '../db/schema.js';
 import { ConceptCoach } from './concept-coach.js';
-import { conceptDto, conceptLinkDto, planMerge } from './concept-map.js';
+import {
+  conceptDto,
+  conceptLinkDto,
+  planMerge,
+  type MapEntry,
+} from './concept-map.js';
 import { findStep, stepMaterial } from './recall.js';
 import { ResourceScout } from './resource-scout.js';
 
 type MergeRequest = ConceptMerge;
 type UpdateRequest = ConceptUpdate;
 
-/** The concept map of each path: its concepts, their links and the draft. */
+/**
+ * The concept map of each path: its concepts, their links and the draft. A
+ * step you mark done adds its core concepts (when the draft is on); Rebuild
+ * drafts the map again from your completed steps. Claude's work on a map runs
+ * one job at a time, in the background, and the map says while it does.
+ */
 @Injectable()
 export class ConceptMapService {
+  private readonly logger = new Logger(ConceptMapService.name);
+  /** The job running or waiting on each path's map. */
+  private readonly jobs = new Map<string, Promise<void>>();
+
   constructor(
     @Inject(SERVICE_DB) private readonly svc: ServiceDb,
     @Inject(ResourceScout) private readonly scout: ResourceScout,
@@ -57,7 +74,94 @@ export class ConceptMapService {
       concepts: conceptRows.map(conceptDto),
       links: linkRows.map(conceptLinkDto),
       ai,
+      building: this.jobs.has(pathId),
     };
+  }
+
+  /** Waits for the map's jobs (for tests and a clean shutdown). */
+  async settled(pathId: string): Promise<void> {
+    while (this.jobs.has(pathId)) await this.jobs.get(pathId);
+  }
+
+  /**
+   * A step you completed: its core concepts join the map, linked to the
+   * earlier steps' ones. Nothing when the draft is off or the step is
+   * already on the map. Runs in the background.
+   */
+  addCompletedStep(stepId: string, pathId: string): void {
+    this.enqueue(pathId, async () => {
+      if (!(await this.coach.usesAi())) return;
+      const [onMap] = await this.db
+        .select({ id: concepts.id })
+        .from(concepts)
+        .where(and(eq(concepts.pathId, pathId), eq(concepts.stepId, stepId)))
+        .limit(1);
+      if (onMap) return;
+      await this.addStep(stepId);
+    });
+  }
+
+  /**
+   * Drafts the map again from your completed steps, in the path's order: the
+   * concepts Claude added go, the ones you added yourself stay. Runs in the
+   * background; the map says it is building until it is done.
+   */
+  async rebuild(pathId: string): Promise<ConceptMapDto> {
+    const path = learningPath(pathId, await this.scout.catalogue());
+    if (!path) throw new NotFoundException('Path not found');
+    if (!(await this.coach.usesAi()))
+      throw new ServiceUnavailableException(
+        'Rebuilding the map needs the concept map draft on in Settings → AI tools, and a Claude API key.',
+      );
+    const done = await this.db
+      .select({ stepId: stepProgress.stepId })
+      .from(stepProgress)
+      .where(
+        and(eq(stepProgress.pathId, pathId), eq(stepProgress.status, 'done')),
+      );
+    const doneIds = new Set(done.map((d) => d.stepId));
+    const order = pathSteps(path)
+      .map((s) => s.id)
+      .filter((id) => doneIds.has(id));
+    this.enqueue(pathId, async () => {
+      // Links go with their concepts (on delete cascade).
+      await this.db
+        .delete(concepts)
+        .where(and(eq(concepts.pathId, pathId), eq(concepts.ai, true)));
+      for (const stepId of order) await this.addStep(stepId);
+    });
+    return this.map(pathId);
+  }
+
+  /** Drafts one step against the map and keeps the draft. */
+  private async addStep(stepId: string): Promise<void> {
+    try {
+      const draft = await this.draft(stepId);
+      if (!draft.concepts.length && !draft.links.length) return;
+      const found = findStep(stepId, await this.scout.catalogue());
+      if (!found) return;
+      await this.merge(found.path.id, {
+        stepId,
+        concepts: draft.concepts.map((c) => ({ name: c.name, note: c.note })),
+        links: draft.links,
+        ai: true,
+      });
+    } catch (error) {
+      this.logger.warn(`Concepts of ${stepId} not added: ${String(error)}`);
+    }
+  }
+
+  private enqueue(pathId: string, job: () => Promise<void>): void {
+    const before = this.jobs.get(pathId) ?? Promise.resolve();
+    const next = before
+      .then(job)
+      .catch((error: unknown) =>
+        this.logger.warn(`Concept map job failed: ${String(error)}`),
+      )
+      .finally(() => {
+        if (this.jobs.get(pathId) === next) this.jobs.delete(pathId);
+      });
+    this.jobs.set(pathId, next);
   }
 
   /** Adds concepts and links by name; a name already on the map is reused. */
@@ -169,22 +273,29 @@ export class ConceptMapService {
   async draft(stepId: string): Promise<ConceptDraftDto> {
     const found = findStep(stepId, await this.scout.catalogue());
     if (!found) throw new NotFoundException('Step not found');
-    const [progress, names] = await Promise.all([
+    const [progress, rows] = await Promise.all([
       this.db
         .select({ notes: stepProgress.notes })
         .from(stepProgress)
         .where(eq(stepProgress.stepId, stepId)),
       this.db
-        .select({ name: concepts.name })
+        .select({ name: concepts.name, stepId: concepts.stepId })
         .from(concepts)
         .where(eq(concepts.pathId, found.path.id))
         .orderBy(asc(concepts.createdAt))
         .limit(200),
     ]);
+    const titles = new Map(
+      pathSteps(found.path).map((s) => [s.id, s.title] as const),
+    );
+    const existing: MapEntry[] = rows.map((r) => ({
+      name: r.name,
+      step: (r.stepId && titles.get(r.stepId)) || null,
+    }));
     const draft = await this.coach.draft(
       stepMaterial(found.path, found.stage, found.step),
       progress[0]?.notes ?? null,
-      names.map((n) => n.name),
+      existing,
     );
     return { stepId, ...draft };
   }
