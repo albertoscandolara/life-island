@@ -14,6 +14,9 @@
     "targets": {
       "serve": {
         "continuous": true,
+        "readyWhen": {
+          "logMatches": "svc-tax730 listening on"
+        },
         "dependsOn": [
           "build"
         ],

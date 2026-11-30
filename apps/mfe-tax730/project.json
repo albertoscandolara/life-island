@@ -18,7 +18,8 @@
       "defaultConfiguration": "production",
       "options": {
         "cacheExternalArtifacts": true,
-        "tsConfig": "apps/mfe-tax730/tsconfig.federation.json"
+        "tsConfig": "apps/mfe-tax730/tsconfig.federation.json",
+        "cachePath": ".angular/nf-cache/mfe-tax730"
       },
       "configurations": {
         "production": {
@@ -39,7 +40,8 @@
         "cacheExternalArtifacts": true,
         "dev": true,
         "devServer": true,
-        "port": 0
+        "port": 0,
+        "cachePath": ".angular/nf-cache/mfe-tax730"
       },
       "continuous": true
     },

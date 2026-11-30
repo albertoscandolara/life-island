@@ -17,6 +17,7 @@ import {
   statSync,
   watchFile,
 } from 'node:fs';
+import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -154,8 +155,77 @@ export function appServer(app, isBuilding = () => false) {
   });
 }
 
+/** Whether the island was announced ready (later builds only ask for a refresh). */
+let announced = false;
+
+/** Whether something answers HTTP at `url` (any status counts). */
+function answers(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, { timeout: 2000 }, (res) => {
+      res.resume();
+      resolve(true);
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
+}
+
+/** The shell, every area and every service behind the shell's and documents' /api proxies. */
+function islandAddresses(apps) {
+  const addresses = new Map([['shell', 'http://localhost:4200/']]);
+  for (const app of apps)
+    addresses.set(app, `http://localhost:${appPort(app)}/`);
+  for (const app of ['shell', 'documents'])
+    for (const [prefix, rule] of proxyRules(app))
+      addresses.set(prefix.replace(/^\/api\//, 'svc-'), rule.target);
+  return addresses;
+}
+
+/**
+ * Waits until the shell, the areas and the services all answer, then says so
+ * once, in words the Nx screen marks this task "ready" on, and opens the island
+ * in the browser (LIFE_ISLAND_OPEN=false turns that off).
+ */
+async function announceWhenReady(apps) {
+  const addresses = islandAddresses(apps);
+  let lastReport = Date.now();
+  for (;;) {
+    const results = await Promise.all(
+      [...addresses].map(async ([name, url]) => [name, await answers(url)]),
+    );
+    const waiting = results.filter(([, up]) => !up).map(([name]) => name);
+    if (waiting.length === 0) break;
+    if (Date.now() - lastReport > 15_000) {
+      console.log(`Still starting: ${waiting.join(', ')}`);
+      lastReport = Date.now();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  console.log('');
+  console.log('  ✔ Life Island is ready: http://localhost:4200');
+  console.log('');
+  if (process.env['LIFE_ISLAND_OPEN'] !== 'false')
+    openBrowser('http://localhost:4200');
+}
+
+function openBrowser(url) {
+  const [command, args] =
+    process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', url]]
+      : process.platform === 'darwin'
+        ? ['open', [url]]
+        : ['xdg-open', [url]];
+  try {
+    spawn(command, args, { stdio: 'ignore', detached: true })
+      .on('error', () => undefined)
+      .unref();
+  } catch {
+    // No browser to open (a server, a container): the address is printed above.
+  }
+}
+
 /** Prints AREAS_LOG as it grows, and tracks whether a build is running. */
-function followLog(onState) {
+function followLog(onState, onBuilt) {
   let offset = 0;
   const read = () => {
     if (!existsSync(AREAS_LOG)) return;
@@ -170,8 +240,10 @@ function followLog(onState) {
       } else if (line.startsWith(MARK.built)) {
         onState(false);
         console.log(
-          `Areas up to date (${line.slice(MARK.built.length).trim()}): open http://localhost:4200, or refresh it.`,
+          `Areas up to date (${line.slice(MARK.built.length).trim()}).` +
+            (announced ? ' Refresh the page to see the changes.' : ''),
         );
+        onBuilt();
       } else if (line === MARK.failed) {
         onState(false);
         console.log(
@@ -205,7 +277,14 @@ function main() {
       (live.size ? `; live dev server for ${[...live].join(', ')}` : '') +
       '.',
   );
-  followLog((state) => (building = state));
+  followLog(
+    (state) => (building = state),
+    () => {
+      if (announced) return;
+      announced = true;
+      void announceWhenReady(apps);
+    },
+  );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

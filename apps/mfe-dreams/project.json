@@ -18,7 +18,8 @@
       "defaultConfiguration": "production",
       "options": {
         "cacheExternalArtifacts": true,
-        "tsConfig": "apps/mfe-dreams/tsconfig.federation.json"
+        "tsConfig": "apps/mfe-dreams/tsconfig.federation.json",
+        "cachePath": ".angular/nf-cache/mfe-dreams"
       },
       "configurations": {
         "production": {
@@ -39,7 +40,8 @@
         "cacheExternalArtifacts": true,
         "dev": true,
         "devServer": true,
-        "port": 0
+        "port": 0,
+        "cachePath": ".angular/nf-cache/mfe-dreams"
       },
       "continuous": true
     },
