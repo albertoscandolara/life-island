@@ -15,6 +15,7 @@ import {
   pathOfStep,
   pathStep,
   type LearningPath,
+  type PathResource,
   STUDY_IDLE_DAYS_SETTING,
   STUDY_WEEKLY_GOAL_SETTING,
   studyReminderSettingKey,
@@ -102,6 +103,7 @@ import {
   focusStats,
 } from './focus.js';
 import { WeeklyBrief } from './weekly-brief.js';
+import { ConceptMapService } from './concept-map.service.js';
 
 export { localToday } from './today.js';
 
@@ -118,6 +120,7 @@ export class StudiesService {
     @Inject(PathBuilder) private readonly builder: PathBuilder,
     @Inject(RecallCoach) private readonly recall: RecallCoach,
     @Inject(WeeklyBrief) private readonly brief: WeeklyBrief,
+    @Inject(ConceptMapService) private readonly maps: ConceptMapService,
   ) {}
 
   private get db() {
@@ -743,6 +746,78 @@ export class StudiesService {
   }
 
   /**
+   * Takes a hand-picked resource off a step. Like a save in the editor, a
+   * curated path changed this way becomes yours; the scout will not suggest
+   * the address again.
+   */
+  async removeStepResource(stepId: string, label: string): Promise<void> {
+    const catalogue = await this.scout.catalogue();
+    const path = catalogue.find((p) =>
+      p.stages.some((stage) => stage.steps.some((s) => s.id === stepId)),
+    );
+    if (!path) throw new NotFoundException('Step not found');
+    let removed: PathResource | null = null;
+    const stages = path.stages.map((stage) => ({
+      ...stage,
+      steps: stage.steps.map((step) => {
+        if (step.id !== stepId || removed) return step;
+        const index = step.resources.findIndex((r) => r.label === label);
+        if (index < 0) return step;
+        removed = step.resources[index];
+        return {
+          ...step,
+          resources: step.resources.filter((_, i) => i !== index),
+        };
+      }),
+    }));
+    const gone = removed as PathResource | null;
+    if (!gone) throw new NotFoundException('Resource not found');
+    const now = new Date();
+    const row = {
+      id: path.id,
+      topic: path.topic,
+      emblem: path.emblem,
+      name: path.name,
+      summary: path.summary,
+      why: path.why,
+      capstone: path.capstone,
+      certifications: [...path.certifications],
+      stages,
+    };
+    await this.svc.db.transaction(async (tx) => {
+      await tx
+        .insert(learningPaths)
+        .values({
+          ...row,
+          templateId: learningPath(path.id, LEARNING_PATHS) ? path.id : null,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: learningPaths.id,
+          set: { ...row, updatedAt: now },
+        });
+      if (gone.url)
+        await tx
+          .insert(scoutResources)
+          .values({
+            pathId: path.id,
+            stepId,
+            url: gone.url,
+            title: gone.label,
+            kind: 'other',
+            free: gone.free,
+            why: '',
+            status: 'dismissed',
+            decidedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [scoutResources.stepId, scoutResources.url],
+            set: { status: 'dismissed', outdated: null, decidedAt: now },
+          });
+    });
+  }
+
+  /**
    * Removes a path from yours with your progress on its steps; the sessions
    * you logged stay. A path you wrote goes with everything the scout found
    * for it; a curated one keeps what you pinned, should you add it again.
@@ -830,6 +905,8 @@ export class StudiesService {
           .onConflictDoNothing();
     });
     if (request.status === 'done' && current?.status !== 'done') {
+      // What you studied joins the map, in the background.
+      this.maps.addCompletedStep(stepId, step.id);
       // The quiz may take a few seconds with Claude: the step is saved first.
       const job = this.makeRecall(stepId, notes, today);
       if (await this.recall.quizUsesAi())

@@ -11,6 +11,7 @@ import type {
   FocusPresetRequest,
   OutlineDecisionRequest,
   ScoutResourceRequest,
+  StepResourceRemoveRequest,
   CourseRequest,
   PathBuilderRequest,
   PathCreateRequest,
@@ -182,6 +183,21 @@ export class StudiesApi {
     return this.http.post<{ id: string }>(`${STUDIES_API}/scout/scans`, {
       pathId,
     });
+  }
+
+  removeStepResource(stepId: string, label: string): Observable<void> {
+    const request: StepResourceRemoveRequest = { label };
+    return this.http.post<void>(
+      `${STUDIES_API}/steps/${encodeURIComponent(stepId)}/resources/remove`,
+      request,
+    );
+  }
+
+  rebuildMap(pathId: string): Observable<ConceptMapDto> {
+    return this.http.post<ConceptMapDto>(
+      `${STUDIES_API}/paths/${encodeURIComponent(pathId)}/map/rebuild`,
+      {},
+    );
   }
 
   decideResource(id: string, request: ScoutResourceRequest): Observable<void> {

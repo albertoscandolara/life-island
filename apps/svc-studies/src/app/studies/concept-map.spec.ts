@@ -78,7 +78,19 @@ describe('concept map', () => {
       note: 'What the model can read at once.',
     });
     expect(draft.concepts.map((c) => c.name)).not.toContain('delegation');
-    expect(draft.concepts).toHaveLength(CONCEPT_DRAFT_MAX.concepts);
+    // The ideas tied to nothing on the map are left out.
+    expect(draft.concepts).toHaveLength(1);
+    const many = cleanDraft(
+      {
+        concepts: Array.from({ length: 12 }, (_, i) => ({
+          name: `Idea ${i}`,
+          note: '',
+        })),
+        links: [],
+      },
+      [],
+    );
+    expect(many.concepts).toHaveLength(CONCEPT_DRAFT_MAX.concepts);
     // Named as the map names them; unknown ends and self-links are dropped.
     expect(draft.links).toEqual([
       { from: 'Context window', to: 'Delegation', label: 'limits' },
@@ -89,9 +101,46 @@ describe('concept map', () => {
     expect(draftInput('Step: X', null, [])).toContain(
       'Empty: this is the first step.',
     );
-    expect(draftInput('Step: X', ' mine ', ['A', 'B'])).toContain(
-      '<notes>\nmine\n</notes>\n\n<map>\nA\nB\n</map>',
+    expect(
+      draftInput('Step: X', ' mine ', [
+        { name: 'A', step: 'AI Fluency' },
+        { name: 'B', step: 'AI Fluency' },
+        { name: 'C', step: null },
+      ]),
+    ).toContain(
+      '<notes>\nmine\n</notes>\n\n<map>\nFrom AI Fluency: A; B\nFrom The whole path: C\n</map>',
     );
+  });
+
+  it('keeps the new concepts tied to the map, directly or through another new one', () => {
+    const draft = cleanDraft(
+      {
+        concepts: [
+          { name: 'Few-shot examples', note: 'Examples in the prompt.' },
+          { name: 'Output format', note: 'The shape asked for.' },
+          { name: 'Loose idea', note: 'Tied to nothing.' },
+        ],
+        links: [
+          { from: 'Few-shot examples', to: 'Delegation', label: 'builds on' },
+          { from: 'Output format', to: 'Few-shot examples', label: 'needs' },
+        ],
+      },
+      ['Delegation'],
+    );
+    expect(draft.concepts.map((c) => c.name)).toEqual([
+      'Few-shot examples',
+      'Output format',
+    ]);
+    expect(draft.links).toHaveLength(2);
+  });
+
+  it('keeps a draft tied to nothing rather than empty, and any draft on an empty map', () => {
+    const loose = {
+      concepts: [{ name: 'Alone', note: '' }],
+      links: [],
+    };
+    expect(cleanDraft(loose, ['Delegation']).concepts).toHaveLength(1);
+    expect(cleanDraft(loose, []).concepts).toHaveLength(1);
   });
 
   it('checks a save: names trimmed, a blank name refused', () => {

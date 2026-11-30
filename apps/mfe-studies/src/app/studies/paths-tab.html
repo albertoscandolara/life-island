@@ -237,30 +237,74 @@
           <p class="step__outcome">
             <span class="label">You will</span> {{ step.outcome }}
           </p>
-          @if (step.resources.length) {
+          @let kept = pinnedOf().get(step.id) ?? []; @if (step.resources.length
+          || kept.length) {
           <ul class="resources">
             @for (r of step.resources; track r.label) {
-            <li>
-              @if (safeUrl(r.url); as url) {
-              <a [href]="url" target="_blank" rel="noopener noreferrer"
-                >{{ r.label }} <ui-icon name="external" [size]="12"
-              /></a>
-              } @else { {{ r.label }} } @if (!r.free) {
-              <ui-badge tone="neutral">Paid</ui-badge> }
+            <li class="resource">
+              <span class="resource__text">
+                @if (safeUrl(r.url); as url) {
+                <a [href]="url" target="_blank" rel="noopener noreferrer"
+                  >{{ r.label }} <ui-icon name="external" [size]="12"
+                /></a>
+                } @else { {{ r.label }} } @if (!r.free) {
+                <ui-badge tone="neutral">Paid</ui-badge> }
+              </span>
+              <button
+                type="button"
+                class="li-link li-small resource__remove"
+                [disabled]="busy() === step.id + '|' + r.label"
+                [attr.aria-label]="'Remove ' + r.label"
+                (click)="removeHandPicked(step.id, r.label)"
+              >
+                <ui-icon name="x" [size]="12" /> Remove
+              </button>
+            </li>
+            } @for (r of kept; track r.id) {
+            <li class="resource">
+              <span class="resource__text">
+                @if (safeUrl(r.url); as url) {
+                <a [href]="url" target="_blank" rel="noopener noreferrer"
+                  >{{ r.title }} <ui-icon name="external" [size]="12"
+                /></a>
+                } @else { {{ r.title }} } @if (!r.free) {
+                <ui-badge tone="neutral">Paid</ui-badge> } @if (r.outdated) {
+                <span class="li-warn li-small resource__warn"
+                  ><ui-icon name="alert" [size]="12" /> Outdated: {{ r.outdated
+                  }}</span
+                >
+                }
+              </span>
+              @if (r.outdated) {
+              <button
+                type="button"
+                class="li-link li-small resource__remove"
+                [disabled]="busy() === r.id"
+                (click)="decide(r, 'pinned')"
+              >
+                <ui-icon name="check" [size]="12" /> Keep
+              </button>
+              }
+              <button
+                type="button"
+                class="li-link li-small resource__remove"
+                [disabled]="busy() === r.id"
+                [attr.aria-label]="'Remove ' + r.title"
+                (click)="decide(r, 'dismissed')"
+              >
+                <ui-icon name="x" [size]="12" /> Remove
+              </button>
             </li>
             }
           </ul>
-          } @if (scouted().get(step.id); as found) {
+          } @if (foundOf().get(step.id); as found) {
           <div class="scouted">
             <p class="scouted__head li-small">
               <ui-ai-badge label="Scout" /> Found for this step
             </p>
             <ul class="li-list scouted__list">
               @for (r of found; track r.id) {
-              <li
-                class="scouted__item"
-                [class.scouted__item--pinned]="r.status === 'pinned'"
-              >
+              <li class="scouted__item">
                 <div class="scouted__text">
                   @if (safeUrl(r.url); as url) {
                   <a [href]="url" target="_blank" rel="noopener noreferrer"
@@ -269,19 +313,11 @@
                   } @else { {{ r.title }} }
                   <span class="li-muted li-small">
                     {{ resourceKinds[r.kind] }}@if (r.publishedOn) { · {{
-                    r.publishedOn }} } · {{ r.free ? 'Free' : 'Paid' }}@if
-                    (r.status === 'pinned') { · pinned }
+                    r.publishedOn }} } · {{ r.free ? 'Free' : 'Paid' }}
                   </span>
                   <span class="li-small">{{ r.why }}</span>
-                  @if (r.outdated) {
-                  <span class="li-warn li-small"
-                    ><ui-icon name="alert" [size]="12" /> Outdated: {{
-                    r.outdated }}</span
-                  >
-                  }
                 </div>
                 <div class="li-actions">
-                  @if (r.status === 'suggested' || r.outdated) {
                   <button
                     uiButton
                     size="sm"
@@ -290,21 +326,18 @@
                     [disabled]="busy() === r.id"
                     (click)="decide(r, 'pinned')"
                   >
-                    <ui-icon name="check" [size]="14" /> {{ r.outdated ? 'Keep'
-                    : 'Pin' }}
+                    <ui-icon name="check" [size]="14" /> Add to the step
                   </button>
-                  }
                   <button
                     uiButton
                     size="sm"
                     variant="ghost"
                     type="button"
                     [disabled]="busy() === r.id"
-                    [attr.aria-label]="(r.status === 'pinned' ? 'Remove ' : 'Dismiss ') + r.title"
+                    [attr.aria-label]="'Dismiss ' + r.title"
                     (click)="decide(r, 'dismissed')"
                   >
-                    <ui-icon name="x" [size]="14" /> {{ r.status === 'pinned' ?
-                    'Remove' : 'Dismiss' }}
+                    <ui-icon name="x" [size]="14" /> Dismiss
                   </button>
                 </div>
               </li>
@@ -339,14 +372,15 @@
             >
               Teach it back
             </button>
-            }
+            } @if (sp?.status === 'done') {
             <button
               type="button"
               class="li-link li-small"
               (click)="openMap.emit(path.id)"
             >
-              Add to the map
+              See it on the map
             </button>
+            }
           </div>
           @if (notesOpen() === step.id || sp?.notes) { @if (notesOpen() ===
           step.id) {

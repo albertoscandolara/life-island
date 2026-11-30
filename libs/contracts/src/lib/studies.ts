@@ -492,6 +492,17 @@ export const stepProgressRequestSchema = z.object({
 });
 export type StepProgressRequest = z.input<typeof stepProgressRequestSchema>;
 
+/**
+ * Takes a hand-picked resource off a step (by its label, as the step lists
+ * it). A curated path you change this way becomes yours, as with the editor.
+ */
+export const stepResourceRemoveRequestSchema = z.object({
+  label: z.string().trim().min(1).max(300),
+});
+export type StepResourceRemoveRequest = z.input<
+  typeof stepResourceRemoveRequestSchema
+>;
+
 // ---------------------------------------------------------------------------
 // Study blocks: time you protect in the Agenda
 // ---------------------------------------------------------------------------

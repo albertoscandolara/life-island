@@ -695,15 +695,16 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
     module: 'studies',
     name: 'Concept map draft',
     description:
-      'Reads one step of a path and your notes on it, with the concepts already on the path’s map, and proposes the new concepts the step brings and how they link to the ones you have. You keep what you agree with; nothing is added until you do.',
+      'When you mark a step of a path done, reads the step and your notes on it, with the concepts of the steps before it, and adds the step’s core concepts to the path’s map, each linked to what you learned earlier. You can also draft a step on demand, or rebuild a map from your completed steps; you edit or remove anything on it.',
     unit: 'draft',
-    trigger: 'on-demand',
+    trigger: 'per-step',
     where: {
       app: 'island',
       path: '/studies',
       label: 'Studies · Concept map',
     },
-    whenOff: 'You add the concepts and their links yourself.',
+    whenOff:
+      'Completing a step adds nothing to the map: you add the concepts and their links yourself.',
     defaultEnabled: true,
     steps: [
       {

@@ -107,7 +107,7 @@ describe('FreshTab', () => {
       b.textContent?.includes(text),
     )!;
 
-  it('accepts a proposed step and pins a new resource', () => {
+  it('accepts a proposed step and adds a new resource to its step', () => {
     const { element, http } = render();
     expect(element.textContent).toContain('Add “Signals everywhere”');
     expect(element.textContent).toContain(stage.title);
@@ -115,7 +115,7 @@ describe('FreshTab', () => {
     expect(
       http.expectOne(`${STUDIES_API}/scout/changes/c1`).request.body,
     ).toEqual({ decision: 'accepted' });
-    button(element, 'Pin').click();
+    button(element, 'Add to the step').click();
     expect(
       http.expectOne(`${STUDIES_API}/scout/resources/a`).request.body,
     ).toEqual({ status: 'pinned' });

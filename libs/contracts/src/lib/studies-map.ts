@@ -3,9 +3,12 @@ import { z } from 'zod';
 /*
  * A concept map for each learning path: the ideas you met on its steps and
  * how they connect, grown one step at a time until it shows the whole topic.
- * You add the concepts and links yourself; the AI tool `studies.concept-map`
- * can draft them from a step and your notes, and nothing is saved until you
- * keep it. Any path has one, curated, built or your own, whatever its topic.
+ * It organises what you studied, it does not replace studying: a step's core
+ * concepts join the map when you mark the step done, linked to the concepts
+ * of the steps before it (the AI tool `studies.concept-map`, from the step and
+ * your notes). You can add, link, edit and remove concepts yourself, and
+ * rebuild a map from your completed steps. Any path has one, whatever its
+ * topic.
  */
 
 export const STUDY_CONCEPT_MAP_TOOL = 'studies.concept-map';
@@ -58,6 +61,8 @@ export interface ConceptMapDto {
   links: ConceptLinkDto[];
   /** Whether the draft can run now (a key, its switch). */
   ai: boolean;
+  /** Claude is adding a completed step's concepts, or rebuilding the map. */
+  building: boolean;
 }
 
 /** Collapses spaces: the name as stored and shown. */

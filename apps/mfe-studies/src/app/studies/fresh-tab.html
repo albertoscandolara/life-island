@@ -115,7 +115,7 @@
           [disabled]="busy() === r.id"
           (click)="keep(r, 'pinned')"
         >
-          <ui-icon name="check" [size]="14" /> Pin
+          <ui-icon name="check" [size]="14" /> Add to the step
         </button>
         <button
           uiButton
@@ -133,7 +133,7 @@
     }
   </ul>
   } } @if (g.outdated.length) {
-  <h3 class="sub">Pinned, but outdated</h3>
+  <h3 class="sub">Added to a step, but outdated</h3>
   <ul class="li-list resources">
     @for (r of g.outdated; track r.id) {
     <li class="resource">

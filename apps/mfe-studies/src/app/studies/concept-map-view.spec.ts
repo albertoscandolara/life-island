@@ -33,6 +33,7 @@ const concept = (over: Partial<ConceptDto>): ConceptDto => ({
 const map: ConceptMapDto = {
   pathId: 'ai-coding',
   ai: false,
+  building: false,
   concepts: [
     concept({ id: 'a', name: '4D framework', stepId: first.step.id }),
     concept({

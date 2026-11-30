@@ -1,7 +1,11 @@
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createServiceDb, type ServiceDb } from '@life-island/be-common';
-import { learningPath, pathLevels } from '@life-island/contracts';
+import {
+  LEARNING_PATHS,
+  learningPath,
+  pathLevels,
+} from '@life-island/contracts';
 import type {
   ConceptMapDto,
   FocusPresetDto,
@@ -778,6 +782,62 @@ describe.skipIf(!configured)(
       ({ body } = await json<StudiesOverviewDto>('GET', '/overview'));
       expect(body.catalogue.some((p) => p.id === id)).toBe(false);
       expect(body.templates.some((t) => t.id === 'finance')).toBe(true);
+    });
+
+    it('takes a hand-picked resource off a step, and keeps the scout from suggesting it again', async () => {
+      await json('DELETE', '/paths/finance');
+      expect(
+        (await json('POST', '/paths', { template: 'finance' })).status,
+      ).toBe(201);
+      const template = LEARNING_PATHS.find((p) => p.id === 'finance')!;
+      const step = template.stages
+        .flatMap((stage) => stage.steps)
+        .find((s) => s.resources.some((r) => r.url))!;
+      const resource = step.resources.find((r) => r.url)!;
+
+      expect(
+        (
+          await json('POST', `/steps/${step.id}/resources/remove`, {
+            label: resource.label,
+          })
+        ).status,
+      ).toBe(204);
+      expect(
+        (
+          await json('POST', `/steps/${step.id}/resources/remove`, {
+            label: resource.label,
+          })
+        ).status,
+      ).toBe(404);
+      const { body } = await json<StudiesOverviewDto>('GET', '/overview');
+      const kept = body.catalogue
+        .find((p) => p.id === 'finance')!
+        .stages.flatMap((stage) => stage.steps)
+        .find((s) => s.id === step.id)!;
+      expect(kept.resources.map((r) => r.label)).not.toContain(resource.label);
+      expect(kept.resources).toHaveLength(step.resources.length - 1);
+      const dismissed = await svc.pool.query<{ id: string; status: string }>(
+        'select id, status from studies.scout_resources where step_id = $1 and url = $2',
+        [step.id, resource.url],
+      );
+      expect(dismissed.rows[0]?.status).toBe('dismissed');
+      created.push({ table: 'scout_resources', id: dismissed.rows[0].id });
+
+      // Without the Claude API a completed step adds nothing, and a rebuild says why.
+      expect(
+        (await json('PUT', `/steps/${step.id}`, { status: 'done' })).status,
+      ).toBe(204);
+      const map = await json<ConceptMapDto>('GET', '/paths/finance/map');
+      expect(map.body.building).toBe(false);
+      expect(map.body.concepts).toHaveLength(0);
+      const rebuild = await json<{ message: string }>(
+        'POST',
+        '/paths/finance/map/rebuild',
+      );
+      expect(rebuild.status).toBe(503);
+      expect(rebuild.body.message).toMatch(/Settings/);
+
+      expect((await json('DELETE', '/paths/finance')).status).toBe(204);
     });
 
     it('writes a scan: new suggestions replace the old ones, pinned ones are checked', async () => {

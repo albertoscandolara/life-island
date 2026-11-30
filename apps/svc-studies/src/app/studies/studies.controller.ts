@@ -32,6 +32,7 @@ import {
   teachBackRequestSchema,
   type TeachBackDto,
   stepProgressRequestSchema,
+  stepResourceRemoveRequestSchema,
   studyPlanRequestSchema,
   studySessionRequestSchema,
   trainingPlatformRequestSchema,
@@ -343,6 +344,19 @@ export class StudiesController {
   scan(@Body() body: unknown): Promise<{ id: string }> {
     return this.scout.refresh(
       parseOrThrow(scoutScanRequestSchema, body).pathId,
+    );
+  }
+
+  /** Takes a hand-picked resource off a step. */
+  @Post('steps/:stepId/resources/remove')
+  @HttpCode(204)
+  removeStepResource(
+    @Param('stepId') stepId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.studies.removeStepResource(
+      stepId,
+      parseOrThrow(stepResourceRemoveRequestSchema, body).label,
     );
   }
 
