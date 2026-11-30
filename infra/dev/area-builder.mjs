@@ -3,6 +3,7 @@
 //
 // It runs next to the Nx run that serves everything, not inside it: Nx refuses
 // a task that starts another Nx run of tasks it already runs (contracts:build).
+// So it runs only the area builds, never a task the other run also has.
 // `nx build:development` is cached, so only the areas whose inputs changed are
 // built, at most two at a time to keep memory low. What it does (and a failed
 // build's output) goes to AREAS_LOG, which shell:serve-areas prints in its own
@@ -46,6 +47,11 @@ export function startAreaBuilder(apps) {
         '-p',
         apps.join(','),
         `--parallel=${parallel}`,
+        // Only the areas themselves: the libs they use are compiled from source
+        // (tsconfig.angular.json), while the Nx run next to this one builds the
+        // libs the services need (contracts:build). Both building them at once
+        // wrote the same dist folder together and broke each other.
+        '--exclude-task-dependencies',
         '--output-style=static-failures-only',
       ],
       {
