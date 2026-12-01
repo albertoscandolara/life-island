@@ -21,8 +21,8 @@ import {
   signedEuro,
 } from './labels';
 
-/** The last 24 months of a monthly series. */
-const LAST = 24;
+/** Months a monthly chart fits at once; the older ones scroll in from the left. */
+const MONTHS = 24;
 
 /**
  * Pay analysis: your pay against inflation and the CCNL minimums, what it is
@@ -49,6 +49,7 @@ export class PayAnalysisTab {
   protected readonly shortPeriod = shortPeriod;
   protected readonly irpefSource = IRPEF_SOURCE;
   protected readonly yearLabel = (year: string) => year;
+  protected readonly months = MONTHS;
 
   protected readonly real = computed(() => this.insights().realPay);
   protected readonly ccnl = computed(() => this.insights().ccnl);
@@ -77,9 +78,7 @@ export class PayAnalysisTab {
   });
 
   protected readonly partsChart = computed(() => {
-    const points = this.insights()
-      .salaryParts.filter((p) => p.total !== null)
-      .slice(-LAST);
+    const points = this.insights().salaryParts.filter((p) => p.total !== null);
     const series: UiChartSeries[] = [
       {
         id: 'base',
@@ -119,7 +118,7 @@ export class PayAnalysisTab {
   });
 
   protected readonly taxChart = computed(() => {
-    const months = this.insights().taxMonths.slice(-LAST);
+    const months = this.insights().taxMonths;
     const series: UiChartSeries[] = [
       {
         id: 'net',
@@ -155,7 +154,7 @@ export class PayAnalysisTab {
   });
 
   protected readonly timeOffChart = computed(() => {
-    const points = this.insights().timeOff.points.slice(-LAST);
+    const points = this.insights().timeOff.points;
     const series: UiChartSeries[] = [
       {
         id: 'vacation',

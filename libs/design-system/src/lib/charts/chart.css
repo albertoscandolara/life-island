@@ -43,6 +43,30 @@
   overflow: visible;
 }
 
+/* The plot: still, or a strip that scrolls sideways under a fixed y-axis. */
+.scroller {
+  position: absolute;
+  inset: 0;
+}
+
+.scroller--on {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--viz-axis) transparent;
+  outline: none;
+}
+
+.scroller--on:focus-visible {
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.track {
+  position: relative;
+}
+
 .grid {
   stroke: var(--viz-grid);
   stroke-width: 1;

@@ -38,9 +38,9 @@ export class PayslipsTab {
   protected readonly hasPensionFund = computed(() =>
     this.packages().some((y) => y.employerPension > 0),
   );
-  /** The last 24 months of pay: gross and net, side by side. */
+  /** Every month of pay, gross and net side by side: 24 to a width, the past a scroll away. */
   protected readonly payChart = computed(() => {
-    const monthly = this.stats().monthly.slice(-24);
+    const monthly = this.stats().monthly;
     const series: UiChartSeries[] = [
       {
         id: 'gross',

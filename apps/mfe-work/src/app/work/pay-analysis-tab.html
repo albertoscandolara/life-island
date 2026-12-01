@@ -137,6 +137,7 @@
   @if (partsChart().buckets.length) {
   <ui-column-chart
     [buckets]="partsChart().buckets"
+    [visible]="months"
     [series]="partsChart().series"
     [height]="220"
     [format]="euroShort"
@@ -160,6 +161,7 @@
   @if (taxChart().buckets.length) {
   <ui-column-chart
     [buckets]="taxChart().buckets"
+    [visible]="months"
     [series]="taxChart().series"
     [height]="240"
     [format]="euroShort"
@@ -223,6 +225,7 @@
     @if (timeOffChart().buckets.length) {
     <ui-column-chart
       [buckets]="timeOffChart().buckets"
+      [visible]="months"
       [series]="timeOffChart().series"
       mode="grouped"
       [height]="200"
