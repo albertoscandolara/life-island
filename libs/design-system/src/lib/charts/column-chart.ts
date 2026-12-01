@@ -7,11 +7,14 @@ import {
   afterNextRender,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   barPath,
+  columnWindow,
   labelEvery,
   niceRange,
   niceScale,
@@ -38,11 +41,21 @@ const TOP = 20;
 const BOTTOM = 28;
 const GAP = 2;
 const MAX_BAR = 24;
+/** The narrowest band a scrolling chart gives a column (a phone fits ~10). */
+const MIN_BAND = 28;
+/** Room under a scrolling chart for its scrollbar. */
+const SCROLLBAR = 14;
+/** Columns from the left edge at which the next chunk of the past is drawn. */
+const NEAR_EDGE = 4;
 
 /**
  * Columns over time: stacked (the parts of a whole, e.g. utilities in a
  * month) or grouped (side by side, e.g. two homes). One y-axis from zero.
  * Hover or focus a column for every series' value; the legend sits above.
+ *
+ * With `visible`, a long series shows its newest columns and scrolls sideways
+ * to the past: the y-axis stays put, and older columns are drawn a chunk at
+ * a time as you scroll towards them.
  */
 @Component({
   selector: 'ui-column-chart',
@@ -63,135 +76,180 @@ const MAX_BAR = 24;
         }
       </ul>
     }
-    <div class="frame" [style.height.px]="height()">
-      <svg
-        class="svg"
-        [attr.width]="width()"
-        [attr.height]="height()"
-        role="img"
-        [attr.aria-label]="ariaLabel()"
-      >
-        @for (tick of scale().ticks; track tick) {
-          <line
-            class="grid"
-            [class.grid--base]="tick === 0"
-            [attr.x1]="left"
-            [attr.x2]="width() - right"
-            [attr.y1]="y(tick)"
-            [attr.y2]="y(tick)"
-          />
-          <text
-            class="tick"
-            [attr.x]="left - 8"
-            [attr.y]="y(tick)"
-            dy="0.32em"
-            text-anchor="end"
-          >
-            {{ format()(tick) }}
-          </text>
-        }
-        @for (column of columns(); track column.key; let i = $index) {
-          <g
-            class="column"
-            [class.column--dim]="hovered() !== null && hovered() !== i"
-            [style.--i]="i"
-          >
-            @for (segment of column.segments; track $index) {
-              <path
-                class="bar"
-                [attr.d]="segment.path"
-                [attr.fill]="segment.color"
-              />
-            }
-          </g>
-          @if (i % every() === 0 || i === columns().length - 1) {
+    <div
+      class="frame"
+      [style.height.px]="height() + (view().scrolling ? scrollbar : 0)"
+    >
+      @if (view().scrolling) {
+        <svg
+          class="svg"
+          aria-hidden="true"
+          [attr.width]="left"
+          [attr.height]="height()"
+        >
+          @for (tick of scale().ticks; track tick) {
             <text
-              class="tick tick--x"
-              [attr.x]="column.center"
-              [attr.y]="height() - 8"
-              text-anchor="middle"
+              class="tick"
+              [attr.x]="left - 8"
+              [attr.y]="y(tick)"
+              dy="0.32em"
+              text-anchor="end"
             >
-              {{ shortLabel()(column.key) }}
+              {{ format()(tick) }}
             </text>
           }
-        }
-        @if (linePath(); as path) {
-          <path
-            class="line draw"
-            pathLength="1"
-            [attr.d]="path.d"
-            [attr.stroke]="path.color"
-          />
-          @for (p of path.points; track $index) {
-            @if (p) {
-              <circle
-                class="dot"
-                [attr.cx]="p.x"
-                [attr.cy]="p.y"
-                [attr.r]="hovered() === $index ? 4.5 : 3"
-                [attr.fill]="path.color"
+        </svg>
+      }
+      <div
+        #scroller
+        class="scroller"
+        [class.scroller--on]="view().scrolling"
+        [style.left.px]="view().scrolling ? left : 0"
+        [attr.tabindex]="view().scrolling ? 0 : null"
+        [attr.role]="view().scrolling ? 'group' : null"
+        [attr.aria-label]="
+          view().scrolling ? ariaLabel() + ', scroll for earlier periods' : null
+        "
+        (scroll)="scrolled()"
+      >
+        <div
+          #track
+          class="track"
+          [style.width.px]="trackWidth()"
+          [style.height.px]="height()"
+        >
+          <svg
+            class="svg"
+            [attr.width]="trackWidth()"
+            [attr.height]="height()"
+            role="img"
+            [attr.aria-label]="ariaLabel()"
+          >
+            @for (tick of scale().ticks; track tick) {
+              <line
+                class="grid"
+                [class.grid--base]="tick === 0"
+                [attr.x1]="x0()"
+                [attr.x2]="trackWidth() - right"
+                [attr.y1]="y(tick)"
+                [attr.y2]="y(tick)"
+              />
+              @if (!view().scrolling) {
+                <text
+                  class="tick"
+                  [attr.x]="left - 8"
+                  [attr.y]="y(tick)"
+                  dy="0.32em"
+                  text-anchor="end"
+                >
+                  {{ format()(tick) }}
+                </text>
+              }
+            }
+            @for (column of columns(); track column.key; let i = $index) {
+              <g
+                class="column"
+                [class.column--dim]="hovered() !== null && hovered() !== i"
+                [style.--i]="i"
+              >
+                @for (segment of column.segments; track $index) {
+                  <path
+                    class="bar"
+                    [attr.d]="segment.path"
+                    [attr.fill]="segment.color"
+                  />
+                }
+              </g>
+              @if (labelled(i)) {
+                <text
+                  class="tick tick--x"
+                  [attr.x]="column.center"
+                  [attr.y]="height() - 8"
+                  text-anchor="middle"
+                >
+                  {{ shortLabel()(column.key) }}
+                </text>
+              }
+            }
+            @if (linePath(); as path) {
+              <path
+                class="line draw"
+                pathLength="1"
+                [attr.d]="path.d"
+                [attr.stroke]="path.color"
+              />
+              @for (p of path.points; track $index) {
+                @if (p) {
+                  <circle
+                    class="dot"
+                    [attr.cx]="p.x"
+                    [attr.cy]="p.y"
+                    [attr.r]="hovered() === $index ? 4.5 : 3"
+                    [attr.fill]="path.color"
+                  />
+                }
+              }
+            }
+            @for (label of directLabels(); track label.index) {
+              <text
+                class="value"
+                [attr.x]="label.x"
+                [attr.y]="label.y"
+                text-anchor="middle"
+              >
+                {{ format()(label.value) }}
+              </text>
+            }
+            @for (column of columns(); track column.key; let i = $index) {
+              <rect
+                class="hit"
+                [attr.x]="column.hitX"
+                [attr.y]="top"
+                [attr.width]="column.hitWidth"
+                [attr.height]="plotHeight()"
+                tabindex="0"
+                [class.hit--pick]="pickable()"
+                [attr.role]="pickable() ? 'button' : null"
+                [attr.aria-label]="describe(i)"
+                (pointerenter)="hovered.set(i)"
+                (pointerleave)="hovered.set(null)"
+                (focus)="hovered.set(i)"
+                (blur)="hovered.set(null)"
+                (click)="open(i)"
+                (keydown.enter)="open(i)"
               />
             }
-          }
-        }
-        @for (label of directLabels(); track label.index) {
-          <text
-            class="value"
-            [attr.x]="label.x"
-            [attr.y]="label.y"
-            text-anchor="middle"
-          >
-            {{ format()(label.value) }}
-          </text>
-        }
-        @for (column of columns(); track column.key; let i = $index) {
-          <rect
-            class="hit"
-            [attr.x]="column.hitX"
-            [attr.y]="top"
-            [attr.width]="column.hitWidth"
-            [attr.height]="plotHeight()"
-            tabindex="0"
-            [class.hit--pick]="pickable()"
-            [attr.role]="pickable() ? 'button' : null"
-            [attr.aria-label]="describe(i)"
-            (pointerenter)="hovered.set(i)"
-            (pointerleave)="hovered.set(null)"
-            (focus)="hovered.set(i)"
-            (blur)="hovered.set(null)"
-            (click)="open(i)"
-            (keydown.enter)="open(i)"
-          />
-        }
-      </svg>
-      @if (tooltip(); as tip) {
-        <div
-          class="tooltip"
-          [style.left.px]="tip.x"
-          [style.top.px]="top"
-          [class.tooltip--left]="tip.flip"
-        >
-          <div class="tooltip__title">{{ label()(tip.key) }}</div>
-          @if (mode() === 'stacked' && series().length > 1) {
-            <div class="tooltip__row tooltip__row--total">
-              <strong>{{ format()(tip.total) }}</strong
-              ><span>Total</span>
+          </svg>
+          @if (tooltip(); as tip) {
+            <div
+              class="tooltip"
+              [style.left.px]="tip.x"
+              [style.top.px]="top"
+              [class.tooltip--left]="tip.flip"
+            >
+              <div class="tooltip__title">{{ label()(tip.key) }}</div>
+              @if (mode() === 'stacked' && series().length > 1) {
+                <div class="tooltip__row tooltip__row--total">
+                  <strong>{{ format()(tip.total) }}</strong
+                  ><span>Total</span>
+                </div>
+              }
+              @for (row of tip.rows; track row.label) {
+                <div class="tooltip__row">
+                  <span class="line" [style.background]="row.color"></span>
+                  <strong>{{
+                    row.value === null ? '–' : format()(row.value)
+                  }}</strong>
+                  <span>{{ row.label }}</span>
+                </div>
+              }
+              @if (pickable() && pickHint()) {
+                <div class="tooltip__hint">{{ pickHint() }}</div>
+              }
             </div>
-          }
-          @for (row of tip.rows; track row.label) {
-            <div class="tooltip__row">
-              <span class="line" [style.background]="row.color"></span>
-              <strong>{{
-                row.value === null ? '–' : format()(row.value)
-              }}</strong>
-              <span>{{ row.label }}</span>
-            </div>
-          }
-          @if (pickable() && pickHint()) {
-            <div class="tooltip__hint">{{ pickHint() }}</div>
           }
         </div>
-      }
+      </div>
     </div>
   `,
   styleUrl: './chart.css',
@@ -217,31 +275,89 @@ export class UiColumnChart {
   /** Said in the tooltip of a pickable column, e.g. "Click to see the movements". */
   readonly pickHint = input('');
   readonly pick = output<string>();
+  /**
+   * How many columns fit the width at most (e.g. 24 months): a longer series
+   * scrolls sideways, newest at the right, and draws the past as you get to
+   * it. Without it every column shares the width.
+   */
+  readonly visible = input<number | null>(null);
 
   protected readonly left = LEFT;
   protected readonly right = RIGHT;
   protected readonly top = TOP;
+  protected readonly scrollbar = SCROLLBAR;
   protected readonly width = signal(600);
   protected readonly hovered = signal<number | null>(null);
+  /** Chunks of the past drawn beyond the first width; back to one on new data. */
+  private readonly chunks = linkedSignal({
+    source: this.buckets,
+    computation: () => 1,
+  });
+  private readonly scrollLeft = signal(0);
+  private readonly scroller =
+    viewChild.required<ElementRef<HTMLElement>>('scroller');
+  private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
+  /** Whether the view keeps to the newest column (until you scroll back). */
+  private pinned = true;
+  /** The scroll width before a chunk of the past was drawn, to keep the view still. */
+  private shiftFrom: number | null = null;
+  /** Where the chart itself last scrolled to: that scroll is not yours. */
+  private placedAt: number | null = null;
 
   protected readonly plotHeight = computed(() => this.height() - TOP - BOTTOM);
   private readonly plotWidth = computed(() =>
     Math.max(1, this.width() - LEFT - RIGHT),
   );
-  private readonly band = computed(
-    () => this.plotWidth() / Math.max(1, this.buckets().length),
+  protected readonly view = computed(() =>
+    columnWindow(
+      this.buckets().length,
+      this.plotWidth(),
+      this.visible(),
+      this.chunks(),
+      MIN_BAND,
+    ),
+  );
+  private readonly band = computed(() => this.view().band);
+  /** Where the first column starts: past the y-axis, unless it scrolls. */
+  protected readonly x0 = computed(() => (this.view().scrolling ? 0 : LEFT));
+  protected readonly trackWidth = computed(() =>
+    this.view().scrolling
+      ? this.band() * (this.buckets().length - this.view().start) + RIGHT
+      : this.width(),
   );
 
+  /** The buckets and values drawn now: all of them, or the newest when it scrolls. */
+  private readonly drawnBuckets = computed(() =>
+    this.buckets().slice(this.view().start),
+  );
+  private readonly drawnSeries = computed(() => {
+    const start = this.view().start;
+    return start
+      ? this.series().map((s) => ({ ...s, values: s.values.slice(start) }))
+      : this.series();
+  });
+  private readonly drawnLine = computed(() => {
+    const line = this.line();
+    const start = this.view().start;
+    return line && start ? { ...line, values: line.values.slice(start) } : line;
+  });
+
   private readonly totals = computed(() =>
-    this.buckets().map((_, i) =>
-      this.series().reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
+    this.drawnBuckets().map((_, i) =>
+      this.drawnSeries().reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
     ),
   );
 
+  /** On every column, drawn or not, so the axis holds still as the past comes in. */
   protected readonly scale = computed(() => {
     const max =
       this.mode() === 'stacked'
-        ? Math.max(0, ...this.totals())
+        ? Math.max(
+            0,
+            ...this.buckets().map((_, i) =>
+              this.series().reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
+            ),
+          )
         : Math.max(
             0,
             ...this.series().flatMap((s) => s.values.map((v) => v ?? 0)),
@@ -256,13 +372,13 @@ export class UiColumnChart {
   });
 
   private readonly allSeries = computed(() => {
-    const line = this.line();
-    return line ? [...this.series(), line] : this.series();
+    const line = this.drawnLine();
+    return line ? [...this.drawnSeries(), line] : this.drawnSeries();
   });
 
   /** The line's path and points, a gap where a value is missing. */
   protected readonly linePath = computed(() => {
-    const line = this.line();
+    const line = this.drawnLine();
     if (!line) return null;
     const columns = this.columns();
     const points = line.values.map((v, i) =>
@@ -282,14 +398,15 @@ export class UiColumnChart {
   });
 
   protected readonly every = computed(() =>
-    labelEvery(this.buckets().length, this.plotWidth(), 56),
+    labelEvery(this.view().perView, this.plotWidth(), 56),
   );
 
   protected readonly columns = computed(() => {
     const band = this.band();
-    const series = this.series();
-    return this.buckets().map((key, i) => {
-      const center = LEFT + band * (i + 0.5);
+    const x0 = this.x0();
+    const series = this.drawnSeries();
+    return this.drawnBuckets().map((key, i) => {
+      const center = x0 + band * (i + 0.5);
       const segments: Segment[] = [];
       if (this.mode() === 'stacked') {
         const width = Math.min(MAX_BAR, band * 0.64);
@@ -333,7 +450,7 @@ export class UiColumnChart {
         key,
         center,
         segments,
-        hitX: LEFT + band * i,
+        hitX: x0 + band * i,
         hitWidth: band,
       };
     });
@@ -361,10 +478,12 @@ export class UiColumnChart {
     if (i === null) return null;
     const column = this.columns()[i];
     if (!column) return null;
+    const shown =
+      column.center - (this.view().scrolling ? this.scrollLeft() : 0);
     return {
       key: column.key,
       x: column.center,
-      flip: column.center > this.width() * 0.6,
+      flip: shown > this.plotWidth() * 0.6,
       total: this.totals()[i],
       rows: this.allSeries().map((s) => ({
         label: s.label,
@@ -383,6 +502,56 @@ export class UiColumnChart {
       );
       destroyRef.onDestroy(stop);
     });
+    // Once the strip is laid out at its new size (before it is painted):
+    // keep the newest column in view, and the view still when the past is drawn.
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.place());
+      observer.observe(this.track().nativeElement);
+      observer.observe(this.scroller().nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  private place(): void {
+    if (!this.view().scrolling) return;
+    const el = this.scroller().nativeElement;
+    if (this.shiftFrom !== null) {
+      el.scrollLeft += el.scrollWidth - this.shiftFrom;
+      this.shiftFrom = null;
+    } else if (this.pinned) {
+      el.scrollLeft = el.scrollWidth;
+    }
+    this.placedAt = el.scrollLeft;
+    this.scrollLeft.set(el.scrollLeft);
+  }
+
+  /** Whether a column carries its x label: never two that overlap, always the newest. */
+  protected labelled(i: number): boolean {
+    const count = this.columns().length;
+    if (!this.view().scrolling)
+      return i % this.every() === 0 || i === count - 1;
+    // Counted from the newest, so the labels stay put as the past comes in.
+    return (count - 1 - i) % this.every() === 0;
+  }
+
+  protected scrolled(): void {
+    if (!this.view().scrolling) return;
+    const el = this.scroller().nativeElement;
+    this.scrollLeft.set(el.scrollLeft);
+    // The chart's own scroll (to the newest column, or to keep the view
+    // still) arrives late, maybe after a resize: only yours unpins the view.
+    if (this.placedAt === null || Math.abs(el.scrollLeft - this.placedAt) > 1)
+      this.pinned = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    this.placedAt = null;
+    if (
+      this.shiftFrom === null &&
+      this.view().start > 0 &&
+      el.scrollLeft < this.band() * NEAR_EDGE
+    ) {
+      this.shiftFrom = el.scrollWidth;
+      this.chunks.update((n) => n + 1);
+    }
   }
 
   protected y(value: number): number {
@@ -391,15 +560,15 @@ export class UiColumnChart {
   }
 
   protected open(i: number): void {
-    if (this.pickable() && this.buckets()[i] !== undefined)
-      this.pick.emit(this.buckets()[i]);
+    const key = this.drawnBuckets()[i];
+    if (this.pickable() && key !== undefined) this.pick.emit(key);
   }
 
   protected describe(i: number): string {
     const parts = this.allSeries()
       .map((s) => `${s.label} ${this.format()(s.values[i] ?? 0)}`)
       .join(', ');
-    return `${this.label()(this.buckets()[i])}: ${parts}`;
+    return `${this.label()(this.drawnBuckets()[i])}: ${parts}`;
   }
 }
 

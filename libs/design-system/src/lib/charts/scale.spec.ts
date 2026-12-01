@@ -1,4 +1,10 @@
-import { barPath, labelEvery, niceRange, niceScale } from './scale';
+import {
+  barPath,
+  columnWindow,
+  labelEvery,
+  niceRange,
+  niceScale,
+} from './scale';
 
 describe('chart scales', () => {
   it('rounds the top of the axis to a clean number', () => {
@@ -39,5 +45,35 @@ describe('a range that need not start at zero', () => {
       max: 5,
       ticks: [-5, -2.5, 0, 2.5, 5],
     });
+  });
+
+  it('shares the width when every column fits', () => {
+    expect(columnWindow(12, 600, null, 0, 28)).toEqual({
+      scrolling: false,
+      start: 0,
+      band: 50,
+      perView: 12,
+    });
+    expect(columnWindow(10, 600, 24, 1, 28).scrolling).toBe(false);
+  });
+
+  it('scrolls a long series, the newest columns first', () => {
+    // 60 months, 24 to a width of 600: the last two widths are drawn.
+    expect(columnWindow(60, 600, 24, 1, 20)).toEqual({
+      scrolling: true,
+      start: 12,
+      band: 25,
+      perView: 24,
+    });
+    // One more chunk reaches the oldest month and stops there.
+    expect(columnWindow(60, 600, 24, 2, 20).start).toBe(0);
+  });
+
+  it('fits fewer columns on a narrow screen', () => {
+    // 280 px at 28 px a band: 10 months to a width.
+    const w = columnWindow(60, 280, 24, 1, 28);
+    expect(w.perView).toBe(10);
+    expect(w.band).toBe(28);
+    expect(w.start).toBe(40);
   });
 });

@@ -90,3 +90,46 @@ export function niceRange(
   for (let t = bottom; t <= top + step / 2; t += step) ticks.push(round(t));
   return { min: bottom, max: top, ticks };
 }
+
+/** Which columns a chart draws, and how wide each one is. */
+export interface ColumnWindow {
+  /** Whether the columns overflow the width and scroll sideways. */
+  scrolling: boolean;
+  /** Index of the first column drawn: the older ones are not drawn yet. */
+  start: number;
+  /** Width of one column's band, in px. */
+  band: number;
+  /** How many columns fit the width at once. */
+  perView: number;
+}
+
+/**
+ * The columns of a long series that scrolls: at most `visible` fit the width
+ * (fewer on a narrow screen, so a band never shrinks below `minBand`), the
+ * newest at the right. Only the newest `perView × (1 + chunks)` are drawn;
+ * each chunk is one width more of the past, drawn as you scroll back to it.
+ * Without `visible`, every column shares the width.
+ */
+export function columnWindow(
+  total: number,
+  width: number,
+  visible: number | null,
+  chunks: number,
+  minBand: number,
+): ColumnWindow {
+  const all = { scrolling: false, start: 0, perView: total };
+  if (visible === null || total <= 0)
+    return { ...all, band: width / Math.max(1, total) };
+  const perView = Math.max(
+    1,
+    Math.min(visible, Math.floor(width / Math.max(1, minBand))),
+  );
+  if (total <= perView) return { ...all, band: width / total };
+  const drawn = Math.min(total, perView * (1 + Math.max(0, chunks)));
+  return {
+    scrolling: true,
+    start: total - drawn,
+    band: width / perView,
+    perView,
+  };
+}
