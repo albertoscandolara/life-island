@@ -40,13 +40,13 @@
   class="run li-block"
   [class.run--still]="r.v.paused || r.v.waiting"
   [style.--phase]="r.color"
+  [style.--table]="table"
   aria-label="Focus session"
 >
   <div class="run__stage">
     @defer (on viewport) {
     <studies-focus-tomato
       [kind]="r.v.countdown ? null : r.v.kind"
-      [share]="r.v.waiting ? 1 : r.v.position.share"
       [leftMs]="r.v.waiting ? 0 : r.v.position.leftMs"
       [rounds]="r.v.position.roundsDone"
     />
