@@ -6,7 +6,7 @@ import {
   presetErrors,
   usedHours,
 } from './focus-view';
-import { ripeness, dialTurn } from './focus-tomato';
+import { dialTurn } from './focus-tomato';
 
 const stats = (over: Partial<FocusStatsDto> = {}): FocusStatsDto => ({
   roundsThisWeek: 6,
@@ -90,10 +90,9 @@ describe('the focus tab', () => {
     expect(usedHours(Array(24).fill(0))).toEqual([]);
   });
 
-  it('ripens the tomato through a focus and turns the dial back', () => {
-    expect(ripeness('focus', 0)).toBe(0);
-    expect(ripeness('focus', 0.5)).toBe(0.5);
-    expect(ripeness('short', 0.1)).toBe(1);
+  it('turns the dial so the minutes left sit under the pointer', () => {
+    expect(dialTurn(0)).toBe(0);
+    expect(dialTurn(25 * 60_000)).toBeCloseTo((Math.PI * 2 * 25) / 60);
     expect(dialTurn(30 * 60_000)).toBeCloseTo(Math.PI);
     expect(dialTurn(90 * 60_000)).toBeCloseTo(Math.PI * 2);
   });

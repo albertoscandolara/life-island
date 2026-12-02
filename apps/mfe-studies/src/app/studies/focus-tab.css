@@ -34,15 +34,36 @@
   padding: var(--space-6);
   border: 1px solid color-mix(in srgb, var(--phase) 40%, var(--border-subtle));
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      circle at 20% 30%,
-      color-mix(in srgb, var(--phase) 16%, transparent),
-      transparent 60%
-    ),
-    var(--surface-card);
+  background: var(--surface-card);
   box-shadow: var(--shadow-card);
   transition: border-color var(--duration-slow) var(--ease-out);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The kitchen table the timer stands on: it fades into the card before the
+   writing, so the time and the controls stay on the plain card. */
+.run::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, transparent 0 10rem, var(--table-veil) 18rem),
+    var(--table-shade),
+    var(--table) left center / auto 130% no-repeat;
+  pointer-events: none;
+  --table-veil: var(--surface-card);
+  --table-shade: linear-gradient(transparent, transparent);
+}
+
+:host-context([data-theme='dark']) .run::before {
+  /* An evening kitchen: the wood dims so the card stays calm. */
+  --table-shade: linear-gradient(
+    color-mix(in srgb, var(--surface-card) 45%, transparent),
+    color-mix(in srgb, var(--surface-card) 45%, transparent)
+  );
 }
 
 .run__stage {
@@ -383,6 +404,13 @@
 
   .run__stage {
     width: min(14rem, 70%);
+  }
+
+  .run::before {
+    background:
+      linear-gradient(to bottom, transparent 0 8rem, var(--table-veil) 14.5rem),
+      var(--table-shade),
+      var(--table) center top / cover no-repeat;
   }
 
   .run__phase,

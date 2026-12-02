@@ -85,6 +85,9 @@ function writeChoice(choice: FocusChoice): void {
   }
 }
 
+/** The kitchen table the tomato timer stands on (tools/scene-models `kitchen_table.py`). */
+const TABLE_URL = new URL('focus/kitchen-table.webp', import.meta.url).href;
+
 /**
  * Focus: the Pomodoro timer of Studies. Pick what you study and a session
  * (Life Island's or one of yours), say what you mean to do, and go: the
@@ -119,6 +122,7 @@ export class FocusTab {
   readonly failed = output<string>();
   readonly openPath = output<string>();
 
+  protected readonly table = `url(${TABLE_URL})`;
   protected readonly rules = FOCUS_RULES;
   protected readonly ratings = FOCUS_RATINGS;
   protected readonly topics = STUDY_TOPICS;
