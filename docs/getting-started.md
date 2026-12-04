@@ -105,6 +105,8 @@ Every value here is for local development only. Production gets its secrets from
 
 **A service stops at startup with "INTERNAL_TOKEN is missing" or "AUTH_DEV_BYPASS=true … only works with NODE_ENV=development".** Since sign-in exists, every service needs one of two setups. `npm run dev` (and `npm start`) adds `NODE_ENV=development` and `AUTH_DEV_BYPASS=true` to a `.env` that has neither them nor `INTERNAL_TOKEN` (`infra/check-env.mjs`, and it copies `.env.example` when there is no `.env`); if you run the services another way, add them yourself and restart. See [Security](security.md#skipping-sign-in-on-your-own-machine).
 
+**The parse worker stops at startup with "… must be a number, got "60NODE_ENV=development"".** Two settings in `.env` ended up on one line. `npm run dev` (and `npm start`) puts every setting `.env.example` knows back on its own line before anything starts, and keeps the old file in `.env.bak` (`infra/check-env.mjs`, tested by `npm run test:infra` in CI); if you run the services another way, add the line break yourself.
+
 **Every page shows the sign-in page, or the API answers 401.** `AUTH_DEV_BYPASS` is off and you are not signed in, or svc-auth (port 3020) is not running: `npx nx serve svc-auth`. On localhost the sign-in page tells the two apart: "The sign-in service is not answering" means svc-auth is down.
 
 **A port is already in use.** Change the matching `*_PORT` variable in `.env` and run `npm run infra:up` again. If you change `POSTGRES_PORT`, also change the port in the `*_DATABASE_URL` values.

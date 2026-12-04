@@ -8,6 +8,11 @@
 //   NODE_ENV=development and AUTH_DEV_BYPASS=true, as `.env.example` has them.
 // - The bypass without NODE_ENV (the services refuse it): adds NODE_ENV=development.
 //
+// - Two settings glued on one line (`FAKE_QUOTA_PERIOD_MINUTES=60NODE_ENV=development`,
+//   from a missing line break when something was added by hand or by a tool):
+//   splits them back onto their own lines, keeping a copy in `.env.bak`. A glued
+//   number stops the service that reads it (the parse worker) at startup.
+//
 // It never runs in production: the deploy builds its own environment
 // (infra/production-env.mjs), which drops AUTH_DEV_BYPASS, and the services
 // refuse the bypass outside NODE_ENV=development anyway.
@@ -16,6 +21,7 @@ import {
   existsSync,
   readFileSync,
   appendFileSync,
+  writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,6 +34,36 @@ export function envKeys(text) {
     if (match) keys.set(match[1], match[2].trim());
   }
   return keys;
+}
+
+/**
+ * Splits settings glued onto one line back onto their own lines: a value that
+ * contains `KEY=` for a key `.env.example` knows, as in
+ * `FAKE_QUOTA_PERIOD_MINUTES=60NODE_ENV=development`. Returns the fixed text
+ * and the keys it split off; comments and other lines are kept as they are.
+ */
+export function splitGluedLines(text, known) {
+  const names = [...known].sort((a, b) => b.length - a.length);
+  const glued = new RegExp(`(${names.join('|')})=`);
+  const split = [];
+  const lines = text.split(/(?<=\n)/).flatMap((raw) => {
+    const eol = raw.match(/\r?\n$/)?.[0] ?? '';
+    let line = raw.slice(0, raw.length - eol.length);
+    const out = [];
+    for (;;) {
+      const match = /^(\s*[A-Z0-9_]+=)(.*)$/.exec(line);
+      if (!match) break;
+      const hit = glued.exec(match[2]);
+      // Only a key glued straight after the value: `60NODE_ENV=`, not `a b NODE_ENV=`.
+      if (!hit || /\s|["'#]/.test(match[2].slice(0, hit.index))) break;
+      out.push(match[1] + match[2].slice(0, hit.index));
+      split.push(hit[1]);
+      line = match[2].slice(hit.index);
+    }
+    out.push(line);
+    return out.map((l, i) => l + (i < out.length - 1 ? eol || '\n' : eol));
+  });
+  return { text: lines.join(''), split };
 }
 
 /** What to add to a `.env` so the services start, or null when it is fine. */
@@ -64,7 +100,19 @@ function main() {
     console.log('No .env yet: copied .env.example (safe local defaults).');
     return;
   }
-  const text = readFileSync(env, 'utf8');
+  let text = readFileSync(env, 'utf8');
+  const known = envKeys(readFileSync(join(root, '.env.example'), 'utf8'));
+  const glued = splitGluedLines(text, known.keys());
+  if (glued.split.length) {
+    copyFileSync(env, join(root, '.env.bak'));
+    writeFileSync(env, glued.text);
+    text = glued.text;
+    console.log(
+      `.env had settings glued onto one line: put ${glued.split.join(', ')} back on ${
+        glued.split.length === 1 ? 'its own line' : 'their own lines'
+      } (copy of the old file in .env.bak).`,
+    );
+  }
   const add = missingSignIn(text);
   if (add) {
     appendFileSync(env, (text.endsWith('\n') ? '' : '\n') + add);

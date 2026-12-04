@@ -36,6 +36,7 @@ jobs:
       - run: npx nx format:check
       - run: npx nx sync:check
       - run: npm run lint:styles
+      - run: npm run test:infra
       - run: npx nx affected -t lint
       - if: always()
         uses: ./.github/actions/save-nx-cache
