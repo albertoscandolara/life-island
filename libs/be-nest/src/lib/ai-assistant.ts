@@ -93,6 +93,8 @@ export interface AiResearchRequest<T extends z.ZodType> {
     user: string;
     /** The most searches the model may run. */
     maxSearches: number;
+    /** Sites the search never returns (content farms, mirrors). */
+    blockedDomains?: readonly string[];
   };
   format: {
     step: AiAssistantStep;
@@ -198,7 +200,7 @@ export class AiAssistant {
         maxTokens: format.step.maxTokens,
       });
     return this.use(worstCase, async (client, model, steps) => {
-      const { step, user, maxSearches } = request.research;
+      const { step, user, maxSearches, blockedDomains } = request.research;
       const messages: Anthropic.MessageParam[] = [
         { role: 'user', content: user },
       ];
@@ -216,6 +218,9 @@ export class AiAssistant {
               type: 'web_search_20260209',
               name: 'web_search',
               max_uses: maxSearches,
+              ...(blockedDomains?.length
+                ? { blocked_domains: [...blockedDomains] }
+                : {}),
             },
           ],
           messages,

@@ -221,6 +221,64 @@ describe('a scan', () => {
     });
   });
 
+  it('drops content farms and stale or undated news on a fast-moving step, primary sources first', () => {
+    const dated = (
+      url: string,
+      kind: 'docs' | 'article' | 'video',
+      on: string | null,
+    ) => ({
+      ...resource(url),
+      kind,
+      publishedOn: on,
+    });
+    const plan = planScan(
+      scope(),
+      output({
+        steps: [
+          {
+            stepId: first.id,
+            pace: 'fast',
+            resources: [
+              dated(
+                'https://medium.com/@someone/agents-2026',
+                'article',
+                '2026-10',
+              ),
+              dated('https://blog.example.dev/old', 'article', '2024-03'),
+              dated('https://blog.example.dev/undated', 'video', null),
+              dated(
+                'https://blog.example.dev/new?utm_source=x&page=2',
+                'article',
+                '2026-08',
+              ),
+              dated('https://code.claude.com/docs/en/skills', 'docs', null),
+            ],
+          },
+          {
+            stepId: second.id,
+            pace: 'evergreen',
+            resources: [
+              dated('https://classic.dev/essay', 'article', '2015-01'),
+            ],
+          },
+        ],
+      }),
+      [],
+    );
+    expect(plan.suggestions.map((r) => r.url)).toEqual([
+      'https://code.claude.com/docs/en/skills',
+      'https://blog.example.dev/new?page=2',
+      'https://classic.dev/essay',
+    ]);
+  });
+
+  it('tells the model where to search first and how fresh fast-moving material must be', () => {
+    const text = scoutRequest(scope());
+    expect(text).toContain('# Primary sources (search these first)');
+    expect(text).toContain('- code.claude.com');
+    expect(text).toContain('# Fresh since: 2025-05-01');
+  });
+
   it('compares addresses without the fragment, trailing slash or host case', () => {
     expect(sameUrl('https://Docs.Dev/a/#top')).toBe(
       sameUrl('https://docs.dev/a'),
