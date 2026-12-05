@@ -55,7 +55,9 @@ export function yourCatalogue(input: {
       .filter((t) => stored.has(t.id) || input.yours.has(t.id))
       .map((t) => {
         const own = stored.get(t.id);
-        return own ? { ...storedPath(own), level: t.level } : t;
+        return own
+          ? { ...storedPath(own), level: t.level, sources: t.sources }
+          : t;
       }),
     ...input.stored
       .filter((p) => !templates.some((t) => t.id === p.id))

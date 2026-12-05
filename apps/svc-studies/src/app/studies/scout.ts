@@ -1,5 +1,11 @@
 import {
+  cleanUrl,
+  freshSince,
+  fromSource,
   pathSteps,
+  SCOUT_FRESH_MONTHS,
+  scoutRejects,
+  scoutSources,
   scoutStepId,
   STEP_KIND_LABELS,
   STUDY_TOPIC_LABELS,
@@ -18,19 +24,22 @@ import {
  * calls the model and writes them.
  */
 
-export const SCOUT_RESEARCH = `You are the resource scout of a personal study app. One person, a software developer who studies on their own after work, follows the learning path below. Your job is to keep its resources current: in fast-moving fields, a video from two years ago or a tutorial for an old major version teaches things that are no longer true.
+export const SCOUT_RESEARCH = `You are the resource scout of a personal study app. One person, a software developer who studies on their own after work and needs to be proficient for their job, follows the learning path below. Your job is to keep its resources current and first-rate: in fast-moving fields, a video from two years ago or a tutorial for an old major version teaches things that are no longer true, and a shallow blog post wastes the evening it costs.
 
 For every step listed under "Steps to scan", search the web and pick the 2 to 4 best resources to study that step today:
-- Prefer official documentation, guides and release notes, the maintainers' or authors' own material, well-known courses, and talks by the people who build the tool. Avoid content farms, SEO listicles and paywalled news.
-- Decide if the step is fast-moving (tools, frameworks, cloud services, AI models and APIs: what is true changes within a year or two) or evergreen (foundations, principles, leadership, maths, drawing: the best source can be old).
-- For a fast-moving step, prefer material published or updated in the last 12 months that covers the current major version; name the version when it matters. For an evergreen step, a classic is fine when it is still the best.
-- Use only addresses you saw in your search results. Never build or guess a URL.
+- Start from the primary sources listed under "Primary sources": official documentation, specifications, release notes and the engineering blogs of the people who build the tool. Search them first (for example with site:), and suggest a page from them whenever one covers the step.
+- Beyond them, only well-known courses, talks by the people who build the tool, the maintainers' own repositories, and recognised practitioners writing from their own experience. Never content farms, SEO listicles, "top 10" or "complete guide 2026" posts, copies of other sites' docs, forum threads, social posts or paywalled news.
+- Decide if the step is fast-moving (tools, frameworks, cloud services, AI models, agents and APIs: what is true changes within a year or two) or evergreen (foundations, principles, leadership, maths, drawing: the best source can be old).
+- For a fast-moving step, suggest only material published or updated since the date under "Fresh since", covering the current major version (name it when it matters). Give every article or video its publication date; one you cannot date will be dropped. Living documentation, courses and repositories may go without a date.
+- For an evergreen step, a classic is fine when it is still the best.
+- Prefer a resource the person can act on: a guide with a worked example, a reference they will come back to, a repository to run. Say which one to do first.
+- Use only addresses you saw in your search results, without tracking parameters. Never build or guess a URL.
 - Never suggest an address listed under "Dismissed", and do not repeat the hand-picked or pinned resources.
 - Mix kinds when you can (docs, a course or video, a hands-on repo), and say whether each one is free.
 
 For every resource listed as "Pinned", check that it is still current. It is outdated only when it teaches an API, a version or a practice that has been replaced, or when the page is gone; say why in one line.
 
-Outline: if, and only if, the field has clearly moved, propose at most two changes to the path: a step a beginner on this path now needs (in one of the scanned stages), or a scanned step whose subject is obsolete. Usually propose none.
+Outline: if, and only if, the field has clearly moved, propose at most two changes to the path: a step a learner on this path now needs (in one of the scanned stages), or a scanned step whose subject is obsolete. Usually propose none.
 
 Write your findings as notes, step by step (with the step id): for each resource its title, URL, kind, publication or update date when shown, free or paid, and in one line why it is the right one now. Then the pinned checks, then any outline change with its reason.`;
 
@@ -72,9 +81,20 @@ export function scoutRequest(scope: ScanScope): string {
     `Today: ${scope.today}`,
     `Path: ${path.name} (topic: ${STUDY_TOPIC_LABELS[path.topic]})`,
     path.summary,
+  ];
+  const sources = scoutSources(path);
+  if (sources.length)
+    lines.push(
+      '',
+      '# Primary sources (search these first)',
+      ...sources.map((source) => `- ${source}`),
+    );
+  lines.push(
+    '',
+    `# Fresh since: ${freshSince(scope.today)} (the last ${SCOUT_FRESH_MONTHS} months, for fast-moving steps)`,
     '',
     '# Steps to scan',
-  ];
+  );
   for (const stage of stages) {
     lines.push(
       '',
@@ -221,23 +241,39 @@ export function planScan(
         .map((r) => sameUrl(r.url)),
       ...step.resources.flatMap((r) => (r.url ? [sameUrl(r.url)] : [])),
     ]);
+    const sources = scoutSources(path);
+    // The primary sources first, else in the model's order: the best four stay.
+    const ranked = entry.resources
+      .map((r) => ({ ...r, url: cleanUrl(r.url) }))
+      .map((r) => ({ r, primary: fromSource(r.url, sources) }))
+      .sort((a, b) => Number(b.primary) - Number(a.primary))
+      .map((x) => x.r);
     let count = 0;
-    for (const r of entry.resources) {
+    for (const r of ranked) {
       if (count >= MAX_PER_STEP) break;
       if (!isWebUrl(r.url) || r.url.length > 500 || !r.title.trim()) continue;
+      const publishedOn =
+        r.publishedOn && datePattern.test(r.publishedOn.trim())
+          ? r.publishedOn.trim()
+          : null;
+      if (
+        scoutRejects(
+          { url: r.url, kind: r.kind, publishedOn },
+          entry.pace,
+          scope.today,
+        )
+      )
+        continue;
       const key = sameUrl(r.url);
       if (taken.has(key)) continue;
       taken.add(key);
       suggestions.push({
         pathId: path.id,
         stepId: entry.stepId,
-        url: r.url.trim(),
+        url: r.url,
         title: clip(r.title, 200),
         kind: r.kind,
-        publishedOn:
-          r.publishedOn && datePattern.test(r.publishedOn.trim())
-            ? r.publishedOn.trim()
-            : null,
+        publishedOn,
         free: r.free,
         why: clip(r.why, 300),
       });
