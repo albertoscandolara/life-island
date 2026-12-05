@@ -128,12 +128,6 @@
       ></strong
     >
     <ui-progress-bar [value]="t.week.share" label="Weekly goal" />
-    @if (t.week.rounds) {
-    <span class="li-tile__hint"
-      >🍅 {{ t.week.rounds }} round{{ t.week.rounds === 1 ? '' : 's' }} of
-      focus</span
-    >
-    }
     <span class="li-tile__hint">
       @if (t.week.minutes >= t.week.goalMinutes) { Goal reached } @else { {{
       duration(t.week.goalMinutes - t.week.minutes) }} to go }
@@ -213,7 +207,6 @@
   (failed)="failed($event)"
   (openPath)="openPath($event)"
   (openTab)="setTab($event)"
-  (studyNow)="studyNow($event)"
 />
 } @case ('paths') {
 <studies-paths
@@ -231,14 +224,6 @@
   [pathId]="pathId()"
   (selectPath)="selectPath($event)"
   (openPaths)="openPath($event)"
-/>
-} @case ('focus') {
-<studies-focus
-  [data]="data"
-  [subject]="focusSubject()"
-  (changed)="load()"
-  (failed)="failed($event)"
-  (openPath)="openPath($event)"
 />
 } @case ('fresh') {
 <studies-fresh

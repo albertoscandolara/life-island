@@ -1,12 +1,11 @@
 """
-Builds the area kits: the Blender models the Cars garage, the Houses of Home,
-the Dreams sky and the Studies focus timer load in place of their
+Builds the area kits: the Blender models the Cars garage, the Houses of Home
+and the Dreams sky load in place of their
 primitives, one glTF binary each, in the area's own public folder:
 
     apps/mfe-cars/public/garage/garage-kit.glb
     apps/mfe-home/public/houses/houses-kit.glb
     apps/mfe-dreams/public/dreams/dreams-kit.glb
-    apps/mfe-studies/public/focus/focus-kit.glb
 
 Run it with Blender's Python module (`pip install bpy`, Python 3.13) or with
 Blender itself:
@@ -29,7 +28,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import tomato_timer  # noqa: E402
 from kit import blob, box, cone, cyl, export, model, prism, profile, sphere, start, torus  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps")
@@ -309,20 +307,8 @@ def dreams():
     export(os.path.join(ROOT, "mfe-dreams", "public", "dreams", "dreams-kit.glb"))
 
 
-# ---- Studies: a kitchen tomato timer for the Focus tab ------------------------
-
-def focus():
-    # A kitchen tomato timer (tomato_timer.py): `tomato-top` stays still with
-    # the pointer at the front, `tomato-dial` turns under it. Its materials
-    # (`skin`, `leaf`, `print`) are fixed: the timer looks the same in both
-    # themes, as the real one does.
-    start({}, {})
-    tomato_timer.build()
-    export(os.path.join(ROOT, "mfe-studies", "public", "focus", "focus-kit.glb"))
-
-
 if __name__ == "__main__":
     which = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
-    builders = {"garage": garage, "houses": houses, "dreams": dreams, "focus": focus}
+    builders = {"garage": garage, "houses": houses, "dreams": dreams}
     for name in which or builders:
         builders[name]()

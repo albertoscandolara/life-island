@@ -21,8 +21,6 @@ export interface StudiesTiles {
     best: number;
     /** The last weeks, oldest first, the current one last: at the goal or not. */
     recent: { weekStart: string; met: boolean; current: boolean }[];
-    /** Rounds of focus finished this week (the Focus tab's tomatoes). */
-    rounds: number;
   };
   steps: { thisMonth: number; lastMonth: number; open: number };
   onTrack: { following: number; onTrack: number; behind: string[] };
@@ -76,7 +74,6 @@ export function studiesTiles(
         met: w.goalMet,
         current: i === all.length - 1,
       })),
-      rounds: data.focus?.stats.roundsThisWeek ?? 0,
     },
     steps: {
       thisMonth: done.filter((st) => (st.doneOn ?? '').startsWith(month))

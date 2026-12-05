@@ -40,7 +40,6 @@ import {
   today,
   TOPIC_COLORS,
 } from './labels';
-import { FocusTimer } from '@life-island/records-ui';
 import { sessionSubjects } from './subjects';
 import { upNext, type UpNextItem } from './up-next';
 
@@ -53,9 +52,9 @@ interface SessionDraft {
 }
 
 /**
- * Overview: what to study now (Up next: Study now opens the focus timer on
- * it), your week planned
- * by the coach, your weeks against the goal and the latest sessions.
+ * Overview: what to study now (Up next, where you log time on each step or
+ * course), your week planned by the coach, your weeks against the goal and
+ * the latest sessions.
  */
 @Component({
   selector: 'studies-overview',
@@ -83,8 +82,6 @@ export class OverviewTab {
   readonly failed = output<string>();
   readonly openPath = output<string>();
   readonly openTab = output<StudiesTab>();
-  /** Study now: the Focus tab, with this step or course chosen. */
-  readonly studyNow = output<string>();
 
   protected readonly topics = STUDY_TOPICS;
   protected readonly topicLabels = STUDY_TOPIC_LABELS;
@@ -97,19 +94,6 @@ export class OverviewTab {
   protected readonly busy = signal(false);
   protected readonly logOpen = signal(false);
   protected readonly draft = signal<SessionDraft>(this.emptyDraft());
-
-  /** The focus session running now, on any page. */
-  private readonly focus = inject(FocusTimer).run;
-  /** The Up next card the running session is about. */
-  protected readonly runningKey = computed(() => {
-    const run = this.focus();
-    if (!run || run.endedAt !== null) return null;
-    return run.courseId
-      ? `course:${run.courseId}`
-      : run.stepId
-        ? `step:${run.stepId}`
-        : null;
-  });
 
   protected readonly items = computed(() => upNext(this.data()));
 
@@ -151,11 +135,17 @@ export class OverviewTab {
 
   protected readonly recent = computed(() => this.data().sessions.slice(0, 6));
 
-  // ---- Study now ----------------------------------------------------------
+  // ---- Up next ------------------------------------------------------------
 
-  /** The value the Focus tab reads: `step:<id>` or `course:<id>`. */
-  protected subjectOf(item: UpNextItem): string {
+  /** The value the log form reads: `step:<id>` or `course:<id>`. */
+  private subjectOf(item: UpNextItem): string {
     return item.courseId ? `course:${item.courseId}` : `step:${item.stepId}`;
+  }
+
+  /** Opens the log form on the step or course of a card. */
+  protected logOn(item: UpNextItem): void {
+    this.draft.set({ ...this.emptyDraft(), what: this.subjectOf(item) });
+    this.logOpen.set(true);
   }
 
   /** Logs a session you did not time, on the step or course of a card. */
