@@ -7,6 +7,12 @@ import {
 import { LEARNING_PATHS, pathOfStep, pathStep } from './studies-paths.js';
 import {
   applyOutlineChanges,
+  blockedSource,
+  cleanUrl,
+  freshSince,
+  fromSource,
+  scoutRejects,
+  scoutSources,
   nextScanOn,
   scoutCadenceMonths,
   scoutStepId,
@@ -101,5 +107,59 @@ describe('the resource scout', () => {
     expect(
       scoutStepId('ai-coding', 'agents', 'Agent SDK', new Set([first])),
     ).toBe(`${first}-2`);
+  });
+
+  it('trusts primary sources by host or path prefix, and blocks content farms with their subdomains', () => {
+    expect(
+      fromSource('https://www.anthropic.com/research/x', [
+        'anthropic.com/research',
+      ]),
+    ).toBe(true);
+    expect(
+      fromSource('https://www.anthropic.com/news/x', [
+        'anthropic.com/research',
+      ]),
+    ).toBe(false);
+    expect(fromSource('https://docs.code.claude.com/a', ['claude.com'])).toBe(
+      true,
+    );
+    expect(fromSource('https://notclaude.com/a', ['claude.com'])).toBe(false);
+    expect(blockedSource('https://pub.towardsdatascience.com/x')).toBe(true);
+    expect(blockedSource('https://someone.medium.com/x')).toBe(true);
+    expect(blockedSource('https://code.claude.com/docs')).toBe(false);
+  });
+
+  it('uses the path sources, else the topic sources', () => {
+    const agents = LEARNING_PATHS.find((p) => p.id === 'agent-systems')!;
+    expect(scoutSources(agents)).toBe(agents.sources);
+    expect(scoutSources({ topic: 'ai' })).toContain('modelcontextprotocol.io');
+    expect(scoutSources({ topic: 'finance' })).toEqual([]);
+  });
+
+  it('keeps fast-moving resources from the last 18 months, and needs a date on news', () => {
+    expect(freshSince('2026-12-05')).toBe('2025-06-01');
+    const fast = (kind: 'docs' | 'article', publishedOn: string | null) =>
+      scoutRejects(
+        { url: 'https://x.dev', kind, publishedOn },
+        'fast',
+        '2026-12-05',
+      );
+    expect(fast('article', '2025-05')).toBe('outdated');
+    expect(fast('article', '2025-06')).toBeNull();
+    expect(fast('article', null)).toBe('undated');
+    expect(fast('docs', null)).toBeNull();
+    expect(
+      scoutRejects(
+        { url: 'https://x.dev', kind: 'book', publishedOn: '1999-01' },
+        'evergreen',
+        '2026-12-05',
+      ),
+    ).toBeNull();
+  });
+
+  it('strips tracking parameters and keeps the rest', () => {
+    expect(cleanUrl('https://a.dev/p?utm_source=x&from=bd&id=3#h')).toBe(
+      'https://a.dev/p?id=3#h',
+    );
   });
 });

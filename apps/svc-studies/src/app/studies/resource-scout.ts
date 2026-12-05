@@ -20,6 +20,7 @@ import {
 } from '@life-island/be-nest';
 import {
   learningPath,
+  SCOUT_BLOCKED_DOMAINS,
   scoutOutputSchema,
   stagesToScan,
   STUDY_SCOUT_CADENCE_SETTING,
@@ -377,7 +378,12 @@ export class ResourceScout implements OnApplicationBootstrap, OnModuleDestroy {
       const scope = await this.scope(path);
       const request = scoutRequest(scope);
       const { output, model } = await this.ai.research({
-        research: { step: RESEARCH_STEP, user: request, maxSearches: 12 },
+        research: {
+          step: RESEARCH_STEP,
+          user: request,
+          maxSearches: 12,
+          blockedDomains: SCOUT_BLOCKED_DOMAINS,
+        },
         format: {
           step: FORMAT_STEP,
           user: (notes) => `${request}\n\n<notes>\n${notes}\n</notes>`,
@@ -611,11 +617,11 @@ const RESEARCH_STEP: AiAssistantStep = {
   label: 'Search the web',
   system: SCOUT_RESEARCH,
   userTemplate:
-    'Today: {date}\nPath: {name} (topic: {topic})\n{summary}\n\n# Steps to scan\n{for the stage with your next step and the one after: each step with its detail, outcome, hand-picked and pinned resources}\n\n# Dismissed (never suggest)\n{the addresses you dismissed}\n\n# The other stages of the path (context only)\n{titles}',
+    "Today: {date}\nPath: {name} (topic: {topic})\n{summary}\n\n# Primary sources (search these first)\n{the path's official docs, specs and builders' blogs}\n\n# Fresh since: {18 months ago}\n\n# Steps to scan\n{for the stage with your next step and the one after: each step with its detail, outcome, hand-picked and pinned resources}\n\n# Dismissed (never suggest)\n{the addresses you dismissed}\n\n# The other stages of the path (context only)\n{titles}",
   outputFormat: null,
   effort: 'medium',
   maxTokens: 16000,
-  tools: ['web_search (up to 12 searches)'],
+  tools: ['web_search (up to 12 searches, content farms blocked)'],
 };
 
 const FORMAT_STEP: AiAssistantStep = {

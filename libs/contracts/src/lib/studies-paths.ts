@@ -10,6 +10,8 @@
  * exercise.
  */
 
+import { AGENT_SYSTEMS_PATH } from './studies-path-agent-systems.js';
+
 export const STUDY_TOPICS = [
   'ai',
   'ai-internals',
@@ -116,6 +118,12 @@ export interface LearningPath {
   capstone: string;
   /** Certifications that fit at the end, if any. */
   certifications: readonly string[];
+  /**
+   * The primary sources the resource scout starts from (hosts, or a host
+   * and path prefix): official docs, specs, the builders' own blogs. Without
+   * them it uses its topic's (SCOUT_TOPIC_SOURCES).
+   */
+  sources?: readonly string[];
 }
 
 const r = (label: string, url: string | null, free = true): PathResource => ({
@@ -812,6 +820,9 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
       },
     ],
   },
+
+  // ------------------------------------------- AI, agent systems in depth
+  AGENT_SYSTEMS_PATH,
 
   // -------------------------------------------------------- AI, theory
   {

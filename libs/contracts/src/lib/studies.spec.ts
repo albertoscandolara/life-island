@@ -33,10 +33,10 @@ describe('learning paths', () => {
     expect(new Set(steps).size).toBe(steps.length);
   });
 
-  it('split AI in two topics, each with one deep path climbing every level', () => {
+  it('split AI in two topics, with deep paths climbing every level', () => {
     const byTopic = (topic: string) =>
       LEARNING_PATHS.filter((p) => p.topic === topic).map((p) => p.id);
-    expect(byTopic('ai')).toEqual(['ai-coding']);
+    expect(byTopic('ai')).toEqual(['ai-coding', 'agent-systems']);
     expect(byTopic('ai-internals')).toEqual(['ai-theory']);
     for (const id of ['ai-coding', 'ai-theory']) {
       const path = LEARNING_PATHS.find((p) => p.id === id)!;
@@ -48,6 +48,33 @@ describe('learning paths', () => {
     // The step that moved (migration 0004 carries your progress over).
     expect(pathOfStep('ai-theory.assistant.sampling')?.id).toBe('ai-theory');
     expect(pathStep('ai-coding.foundations.llm-basics')).toBeUndefined();
+  });
+
+  it('go deep on agent systems: a hands-on Life Island exercise and primary sources at every stage', () => {
+    const path = LEARNING_PATHS.find((p) => p.id === 'agent-systems')!;
+    expect(path.stages.map((s) => s.id)).toEqual([
+      'loop',
+      'context',
+      'skills',
+      'guardrails',
+      'orchestration',
+      'background',
+      'mcp',
+      'evals',
+      'capstone',
+    ]);
+    expect(new Set(path.stages.map((s) => s.level))).toEqual(
+      new Set(['foundations', 'working', 'professional', 'expert']),
+    );
+    for (const stage of path.stages) {
+      expect(stage.checkpoint).toBeTruthy();
+      expect(stage.steps.some((s) => s.kind !== 'learn')).toBe(true);
+      expect(
+        stage.steps.some((s) => /Life Island/.test(s.detail + stage.goal)),
+      ).toBe(true);
+    }
+    expect(path.sources).toContain('code.claude.com');
+    expect(path.sources).toContain('modelcontextprotocol.io');
   });
 
   it('teach the senior craft: system design, security, testing, writing, performance and accessibility', () => {

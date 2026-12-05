@@ -70,6 +70,204 @@ export function nextScanOn(lastScanOn: string, months: number): string {
 }
 
 // ---------------------------------------------------------------------------
+// What the scout trusts: sources first, content farms never, fresh when fast
+// ---------------------------------------------------------------------------
+
+/**
+ * Months a fast-moving resource stays current: older dated material is
+ * dropped, whatever the model says. Evergreen steps keep their classics.
+ */
+export const SCOUT_FRESH_MONTHS = 18;
+
+/**
+ * Sites the scout never suggests, and the web search never returns: content
+ * farms, SEO tutorials, copies of other sites' docs, paywalls, forums and
+ * social posts. A domain also covers its subdomains.
+ */
+export const SCOUT_BLOCKED_DOMAINS: readonly string[] = [
+  'medium.com',
+  'towardsdatascience.com',
+  'dev.to',
+  'hashnode.dev',
+  'geeksforgeeks.org',
+  'w3schools.com',
+  'tutorialspoint.com',
+  'javatpoint.com',
+  'analyticsvidhya.com',
+  'simplilearn.com',
+  'datacamp.com',
+  'sourceforge.net',
+  'mintlify.com',
+  'unpkg.com',
+  'jsdelivr.net',
+  'scribd.com',
+  'slideshare.net',
+  'coursehero.com',
+  'quora.com',
+  'reddit.com',
+  'linkedin.com',
+  'x.com',
+  'twitter.com',
+  'facebook.com',
+  'pinterest.com',
+  'intercom.help',
+];
+
+/**
+ * The primary sources of each fast-moving topic: official docs, specs and
+ * the engineering blogs of the people who build the tools. The scout starts
+ * from them and lists their material first. A path may name its own.
+ */
+export const SCOUT_TOPIC_SOURCES: Partial<
+  Record<StudyTopic, readonly string[]>
+> = {
+  ai: [
+    'docs.claude.com',
+    'platform.claude.com',
+    'code.claude.com',
+    'anthropic.com',
+    'claude.com',
+    'modelcontextprotocol.io',
+    'agentskills.io',
+    'github.com/anthropics',
+    'github.com/modelcontextprotocol',
+    'platform.openai.com',
+    'openai.github.io',
+    'ai.google.dev',
+    'docs.langchain.com',
+    'a2a-protocol.org',
+    'opentelemetry.io',
+    'owasp.org',
+    'genai.owasp.org',
+    'simonwillison.net',
+  ],
+  'ai-internals': [
+    'anthropic.com',
+    'transformer-circuits.pub',
+    'arxiv.org',
+    'huggingface.co',
+    'karpathy.ai',
+    'distill.pub',
+  ],
+  frameworks: [
+    'angular.dev',
+    'blog.angular.dev',
+    'nx.dev',
+    'nodejs.org',
+    'docs.nestjs.com',
+    'developer.mozilla.org',
+    'web.dev',
+    'typescriptlang.org',
+  ],
+  infrastructure: [
+    'kubernetes.io',
+    'docs.docker.com',
+    'postgresql.org',
+    'opentelemetry.io',
+    'docs.github.com',
+    'cloud.google.com',
+    'docs.aws.amazon.com',
+    'learn.microsoft.com',
+  ],
+};
+
+/** The sources the scout starts from for a path: its own, else its topic's. */
+export function scoutSources(
+  path: Pick<LearningPath, 'topic' | 'sources'>,
+): readonly string[] {
+  return path.sources?.length
+    ? path.sources
+    : (SCOUT_TOPIC_SOURCES[path.topic] ?? []);
+}
+
+/** Whether `url` is on one of the `sources` (a host, or a host and path prefix). */
+export function fromSource(url: string, sources: readonly string[]): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const where = `${host}${u.pathname.toLowerCase()}`;
+  return sources.some((source) => {
+    const s = source.toLowerCase().replace(/^www\./, '');
+    const [sHost, ...rest] = s.split('/');
+    const hostOk = host === sHost || host.endsWith(`.${sHost}`);
+    if (!rest.length) return hostOk;
+    return hostOk && where.startsWith(`${host}/${rest.join('/')}`);
+  });
+}
+
+/** Whether the scout must never suggest `url` (SCOUT_BLOCKED_DOMAINS). */
+export function blockedSource(url: string): boolean {
+  return fromSource(url, SCOUT_BLOCKED_DOMAINS);
+}
+
+const TRACKING_PARAMS = new Set([
+  'ref',
+  'ref_src',
+  'from',
+  'via',
+  'source',
+  'fbclid',
+  'gclid',
+  'mc_cid',
+  'mc_eid',
+  'shem',
+  'cam',
+]);
+
+/** The address without tracking parameters (utm_*, ref, from…). */
+export function cleanUrl(url: string): string {
+  try {
+    const u = new URL(url.trim());
+    for (const key of [...u.searchParams.keys()])
+      if (key.startsWith('utm_') || TRACKING_PARAMS.has(key.toLowerCase()))
+        u.searchParams.delete(key);
+    return u.toString();
+  } catch {
+    return url.trim();
+  }
+}
+
+/** The first day of the month `months` before `today` (YYYY-MM-DD). */
+export function freshSince(today: string, months = SCOUT_FRESH_MONTHS): string {
+  const [y, m] = today.slice(0, 10).split('-').map(Number);
+  const since = new Date(Date.UTC(y, m - 1 - months, 1));
+  return since.toISOString().slice(0, 10);
+}
+
+/**
+ * Why a resource the scout found is not good enough to suggest, or null
+ * when it is. On a fast-moving step a dated resource must be recent, and an
+ * article or video must carry its date: docs, courses and repositories are
+ * kept up to date by their owners, so they may go without one.
+ */
+export function scoutRejects(
+  resource: {
+    url: string;
+    kind: ScoutResourceKind;
+    publishedOn: string | null;
+  },
+  pace: StepPace,
+  today: string,
+): string | null {
+  if (blockedSource(resource.url)) return 'blocked site';
+  if (pace !== 'fast') return null;
+  if (resource.publishedOn) {
+    const on =
+      resource.publishedOn.length === 7
+        ? `${resource.publishedOn}-01`
+        : resource.publishedOn;
+    return on < freshSince(today) ? 'outdated' : null;
+  }
+  return resource.kind === 'article' || resource.kind === 'video'
+    ? 'undated'
+    : null;
+}
+
+// ---------------------------------------------------------------------------
 // What the scout keeps
 // ---------------------------------------------------------------------------
 
