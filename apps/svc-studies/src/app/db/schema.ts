@@ -119,32 +119,11 @@ export const studySessions = studies.table(
       onDelete: 'set null',
     }),
     note: text('note'),
-    /** A focus session: rounds finished and planned, its preset, its start. */
-    rounds: integer('rounds'),
-    plannedRounds: integer('planned_rounds'),
-    preset: text('preset'),
-    startedAt: timestamp('started_at', { withTimezone: true }),
-    intention: text('intention'),
-    rating: integer('rating'),
     createdAt: createdAt(),
   },
   (table) => [index('study_sessions_date_idx').on(table.date)],
 );
 export type StudySessionRow = typeof studySessions.$inferSelect;
-
-/** Your own focus sessions, kept within the Pomodoro rules. */
-export const focusPresets = studies.table('focus_presets', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  name: text('name').notNull(),
-  emoji: text('emoji').notNull().default('🍅'),
-  focus: integer('focus').notNull(),
-  shortBreak: integer('short_break').notNull(),
-  longBreak: integer('long_break').notNull(),
-  rounds: integer('rounds').notNull(),
-  longEvery: integer('long_every').notNull(),
-  createdAt: createdAt(),
-});
-export type FocusPresetRow = typeof focusPresets.$inferSelect;
 
 /**
  * The paths you wrote, and the curated ones you changed (same id as the

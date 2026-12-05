@@ -27,7 +27,6 @@ import {
 import { StudiesApi } from '../api/studies-api';
 import { ConceptMapTab } from './concept-map-tab';
 import { CoursesTab } from './courses-tab';
-import { FocusTab } from './focus-tab';
 import { FreshTab } from './fresh-tab';
 import { duration, errorText, hours } from './labels';
 import { OverviewTab } from './overview-tab';
@@ -40,7 +39,6 @@ export const STUDIES_VIEWS = [
   'overview',
   'paths',
   'map',
-  'focus',
   'fresh',
   'skills',
   'courses',
@@ -59,8 +57,7 @@ const OLD_TABS: Record<string, { view: StudiesTab; block: string }> = {
 /**
  * Studies (Iggy) by priority: what needs you, four tiles, then the tabs.
  * Overview answers "what do I study now?", Paths "where am I on the road?",
- * Concept map "how does what I learned fit together?", Focus "let me
- * study for a while, the Pomodoro way",
+ * Concept map "how does what I learned fit together?",
  * Fresh resources "what did the scout find?", Courses and exams "what did I
  * sign up for, and what does it cost?".
  */
@@ -70,7 +67,6 @@ const OLD_TABS: Record<string, { view: StudiesTab; block: string }> = {
   imports: [
     ConceptMapTab,
     CoursesTab,
-    FocusTab,
     FreshTab,
     LiDelta,
     LiNeedsYou,
@@ -109,10 +105,6 @@ export class StudiesPage {
   protected readonly pathId = signal<string | null>(
     this.route.snapshot.queryParamMap.get('path'),
   );
-  /** What the Focus tab preselects (`step:<id>`), from Study now. */
-  protected readonly focusSubject = signal<string | null>(
-    this.route.snapshot.queryParamMap.get('subject'),
-  );
 
   protected readonly tiles = computed(() => {
     const data = this.overview();
@@ -140,7 +132,6 @@ export class StudiesPage {
       { id: 'overview', label: 'Overview', icon: 'home' },
       { id: 'paths', label: 'Paths', icon: 'layers' },
       { id: 'map', label: 'Concept map', icon: 'network' },
-      { id: 'focus', label: 'Focus', icon: 'timer' },
       {
         id: 'fresh',
         label: 'Fresh resources',
@@ -168,7 +159,6 @@ export class StudiesPage {
       if (old) this.jump(old.view, old.block);
       const path = query.get('path');
       if (path) this.pathId.set(path);
-      this.focusSubject.set(query.get('subject'));
     });
     // `?guide=scout` opens the guide, from a link anywhere on the island.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((query) => {
@@ -183,13 +173,7 @@ export class StudiesPage {
   protected setTab(tab: StudiesTab): void {
     this.tab.set(tab, {
       path: tab === 'paths' || tab === 'map' ? this.pathId() : null,
-      subject: null,
     });
-  }
-
-  /** Study now on Up next: the Focus tab, with that step or course chosen. */
-  protected studyNow(subject: string): void {
-    this.tab.set('focus', { subject, path: null });
   }
 
   protected openPath(pathId: string): void {

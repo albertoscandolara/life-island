@@ -8,7 +8,7 @@ import {
 
 /*
  * What a session can be about, as one value: `step:<id>`, `course:<id>` or
- * `topic:<topic>`. Logging by hand and the focus timer offer the same list.
+ * `topic:<topic>`. The log form offers this list.
  */
 
 export interface SubjectOption {

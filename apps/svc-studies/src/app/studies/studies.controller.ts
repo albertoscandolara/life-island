@@ -14,8 +14,6 @@ import {
 import { parseOrThrow } from '@life-island/be-nest';
 import {
   certificationRequestSchema,
-  focusPresetRequestSchema,
-  type FocusPresetDto,
   deadlinesQuerySchema,
   type DeadlineDto,
   courseRequestSchema,
@@ -295,33 +293,6 @@ export class StudiesController {
       id,
       parseOrThrow(recallAnswerRequestSchema, body),
     );
-  }
-
-  // ---- focus presets
-  /** One of your focus session types, within the Pomodoro rules. */
-  @Post('focus-presets')
-  addFocusPreset(@Body() body: unknown): Promise<FocusPresetDto> {
-    return this.studies.addFocusPreset(
-      parseOrThrow(focusPresetRequestSchema, body),
-    );
-  }
-
-  @Put('focus-presets/:id')
-  @HttpCode(204)
-  updateFocusPreset(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
-  ): Promise<void> {
-    return this.studies.updateFocusPreset(
-      id,
-      parseOrThrow(focusPresetRequestSchema, body),
-    );
-  }
-
-  @Delete('focus-presets/:id')
-  @HttpCode(204)
-  removeFocusPreset(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.studies.removeFocusPreset(id);
   }
 
   // ---- coach

@@ -7,8 +7,6 @@ import type {
   ConceptMergeRequest,
   ConceptUpdateRequest,
   CheckpointProofRequest,
-  FocusPresetDto,
-  FocusPresetRequest,
   OutlineDecisionRequest,
   ScoutResourceRequest,
   StepResourceRemoveRequest,
@@ -206,23 +204,6 @@ export class StudiesApi {
 
   decideChange(id: string, request: OutlineDecisionRequest): Observable<void> {
     return this.http.put<void>(`${STUDIES_API}/scout/changes/${id}`, request);
-  }
-
-  // ---- focus sessions
-  /** One of your focus session types, within the Pomodoro rules. */
-  addFocusPreset(request: FocusPresetRequest): Observable<FocusPresetDto> {
-    return this.http.post<FocusPresetDto>(
-      `${STUDIES_API}/focus-presets`,
-      request,
-    );
-  }
-
-  updateFocusPreset(id: string, request: FocusPresetRequest): Observable<void> {
-    return this.http.put<void>(`${STUDIES_API}/focus-presets/${id}`, request);
-  }
-
-  removeFocusPreset(id: string): Observable<void> {
-    return this.http.delete<void>(`${STUDIES_API}/focus-presets/${id}`);
   }
 
   // ---- concept map

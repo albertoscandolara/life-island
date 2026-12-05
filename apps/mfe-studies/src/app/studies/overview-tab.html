@@ -32,7 +32,7 @@
   } @else {
   <ul class="next">
     @for (item of items(); track item.key; let first = $first) {
-    <li class="next__item" [class.next__item--on]="runningKey() === item.key">
+    <li class="next__item">
       <span class="next__emblem" aria-hidden="true">{{ item.emblem }}</span>
       <div class="next__body">
         <span class="next__context">{{ item.context }}</span>
@@ -73,11 +73,9 @@
           [variant]="first ? 'primary' : 'secondary'"
           size="sm"
           type="button"
-          (click)="studyNow.emit(subjectOf(item))"
+          (click)="logOn(item)"
         >
-          <ui-icon name="timer" [size]="14" /> @if (runningKey() === item.key) {
-          Open the timer } @else { {{ item.studying ? 'Continue' : 'Study now'
-          }} }
+          <ui-icon name="plus" [size]="14" /> Log time
         </button>
         <div
           class="li-chips next__quick"
@@ -137,7 +135,7 @@
     @if (data().stats.totalHours === 0) {
     <ui-empty-state heading="No time logged yet" icon="chart">
       <p class="li-muted">
-        Press Study now on a step: your weeks build up here, by topic.
+        Log time on a step: your weeks build up here, by topic.
       </p>
     </ui-empty-state>
     } @else {

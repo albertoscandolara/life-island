@@ -37,8 +37,6 @@ import {
   type TeachBackDto,
   type TeachBackRequest,
   type StudiesAttentionDto,
-  type FocusPresetData,
-  type FocusPresetDto,
   type StudiesOverviewDto,
   type StudyPlanDto,
   type StudyPlanRequest,
@@ -67,7 +65,6 @@ import {
   studyBlocks,
   recallCards,
   concepts,
-  focusPresets,
   recallLearned,
   stepProgress,
   studyPlans,
@@ -97,11 +94,6 @@ import { findStep, firstDue, recallStatus, stepMaterial } from './recall.js';
 import { ResourceScout } from './resource-scout.js';
 import { StudyCoach } from './study-coach.js';
 import { localToday } from './today.js';
-import {
-  focusPresetDto,
-  focusPresets as focusPresetList,
-  focusStats,
-} from './focus.js';
 import { WeeklyBrief } from './weekly-brief.js';
 import { ConceptMapService } from './concept-map.service.js';
 
@@ -171,7 +163,6 @@ export class StudiesService {
       proofRows,
       brief,
       blockRows,
-      presetRows,
     ] = await Promise.all([
       this.db.select().from(trainingPlatforms).orderBy(trainingPlatforms.name),
       this.db.select().from(courses).orderBy(desc(courses.updatedAt)),
@@ -223,7 +214,6 @@ export class StudiesService {
         .from(studyBlocks)
         .where(gte(studyBlocks.date, today))
         .orderBy(studyBlocks.date, studyBlocks.time),
-      this.db.select().from(focusPresets).orderBy(focusPresets.createdAt),
     ]);
 
     const platformName = new Map(platformRows.map((p) => [p.id, p.name]));
@@ -296,10 +286,6 @@ export class StudiesService {
       aiCoach,
       aiPathBuilder,
       aiTeachBack,
-      focus: {
-        presets: focusPresetList(presetRows),
-        stats: focusStats(sessionRows, today),
-      },
       recall: recallStatus({
         cards: recallRows,
         learned: learnedRows[0]?.n ?? 0,
@@ -590,16 +576,6 @@ export class StudiesService {
           stepId: request.stepId ?? null,
           courseId: request.courseId ?? null,
           note: request.note ?? null,
-          ...(request.focus
-            ? {
-                rounds: request.focus.rounds,
-                plannedRounds: request.focus.plannedRounds,
-                preset: request.focus.preset,
-                startedAt: new Date(request.focus.startedAt),
-                intention: request.focus.intention || null,
-                rating: request.focus.rating ?? null,
-              }
-            : {}),
         })
         .returning({ id: studySessions.id });
       if (step) {
@@ -1070,33 +1046,6 @@ export class StudiesService {
     );
   }
 
-  // ---- focus presets ------------------------------------------------------
-
-  async addFocusPreset(request: FocusPresetData): Promise<FocusPresetDto> {
-    const [row] = await this.db
-      .insert(focusPresets)
-      .values(request)
-      .returning();
-    return focusPresetDto(row);
-  }
-
-  async updateFocusPreset(id: string, request: FocusPresetData): Promise<void> {
-    const changed = await this.db
-      .update(focusPresets)
-      .set(request)
-      .where(eq(focusPresets.id, id))
-      .returning({ id: focusPresets.id });
-    if (!changed.length) throw new NotFoundException('Session type not found');
-  }
-
-  async removeFocusPreset(id: string): Promise<void> {
-    const removed = await this.db
-      .delete(focusPresets)
-      .where(eq(focusPresets.id, id))
-      .returning({ id: focusPresets.id });
-    if (!removed.length) throw new NotFoundException('Session type not found');
-  }
-
   // ---- coach ---------------------------------------------------------------
 
   async writePlan(
@@ -1285,11 +1234,6 @@ function sessionDto(row: StudySessionRow): StudySessionDto {
     stepId: row.stepId,
     courseId: row.courseId,
     note: row.note,
-    rounds: row.rounds ?? null,
-    plannedRounds: row.plannedRounds ?? null,
-    preset: row.preset ?? null,
-    intention: row.intention ?? null,
-    rating: row.rating ?? null,
   };
 }
 

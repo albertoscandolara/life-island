@@ -78,6 +78,13 @@
       "when": 1795978572579,
       "tag": "0010_focus-sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796458977589,
+      "tag": "0011_drop-focus-sessions",
+      "breakpoints": true
     }
   ]
 }
