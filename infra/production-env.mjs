@@ -25,7 +25,6 @@ const ROLES = [
   'health',
   'subscriptions',
   'travel',
-  'fitness',
   'dreams',
   'auth',
 ];

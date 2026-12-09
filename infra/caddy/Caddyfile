@@ -109,10 +109,6 @@
 		import protected
 		reverse_proxy svc-studies:3000
 	}
-	handle_path /api/fitness/* {
-		import protected
-		reverse_proxy svc-fitness:3000
-	}
 	handle_path /api/dreams/* {
 		import protected
 		reverse_proxy svc-dreams:3000

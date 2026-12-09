@@ -46,6 +46,5 @@ export const LOCAL_DREAMS_SOURCES: Readonly<Record<string, string>> = {
   money: 'http://localhost:3012',
   work: 'http://localhost:3008',
   studies: 'http://localhost:3010',
-  fitness: 'http://localhost:3018',
   travel: 'http://localhost:3017',
 };

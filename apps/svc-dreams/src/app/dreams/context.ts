@@ -7,7 +7,6 @@ import {
   type DreamContextDto,
   type DreamContextFactDto,
   type DreamSafetyNetDto,
-  type FitnessOverviewDto,
   type MoneyOverviewDto,
   type StudiesOverviewDto,
   type TravelOverviewDto,
@@ -157,29 +156,6 @@ export function studiesFacts(
   return facts;
 }
 
-export function fitnessFacts(
-  fitness: FitnessOverviewDto,
-): DreamContextFactDto[] {
-  const facts: DreamContextFactDto[] = [
-    {
-      label: 'Active minutes',
-      value: `${Math.round(fitness.stats.averageLast4)} a week lately (goal ${fitness.goalMinutes})`,
-    },
-  ];
-  if (fitness.stats.averageSleep7 !== null)
-    facts.push({
-      label: 'Sleep',
-      value: `${fitness.stats.averageSleep7.toFixed(1)} h a night this week`,
-    });
-  const next = fitness.events.find((e) => !e.done && e.daysToGo >= 0);
-  if (next)
-    facts.push({
-      label: 'Next event',
-      value: `in ${plural(next.daysToGo, 'day')}`,
-    });
-  return facts;
-}
-
 export function travelFacts(travel: TravelOverviewDto): DreamContextFactDto[] {
   const facts: DreamContextFactDto[] = [
     { label: 'Trips ahead', value: String(travel.totals.upcoming) },
@@ -254,9 +230,6 @@ export async function readDreamContext(
               break;
             case 'studies':
               out.facts = studiesFacts(await readOverview(base, fetcher));
-              break;
-            case 'fitness':
-              out.facts = fitnessFacts(await readOverview(base, fetcher));
               break;
             case 'travel':
               out.facts = travelFacts(await readOverview(base, fetcher));

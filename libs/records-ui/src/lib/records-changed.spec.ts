@@ -17,7 +17,7 @@ describe('records changed', () => {
   it('reloads the page of the area that changed, until it closes', () => {
     const fixture = TestBed.createComponent(Page);
     announceRecordsChanged('/api/agenda', 'items');
-    announceRecordsChanged('/api/fitness', 'workouts');
+    announceRecordsChanged('/api/groceries', 'shopping');
     expect(reloads).toBe(1);
     fixture.destroy();
     announceRecordsChanged('/api/agenda', 'items');

@@ -387,7 +387,7 @@ const LADDERS: Partial<Record<DreamArea, LadderStep[]>> & {
     step(
       'try',
       'small',
-      'Pick a gentle plan for four weeks, in Fitness',
+      'Pick a gentle plan for four weeks',
       'A plan makes the next session obvious.',
       20,
       'You can change it or stop any time.',
@@ -736,7 +736,7 @@ Work with what psychology knows helps people act:
 - Action before motivation: motivation follows doing, so a step is small enough to do on a low day.
 - Self-compassion: a skipped step is information, not failure; offer something smaller or different, never blame.
 
-You receive the dream in their words (why, where they are today, fears, what they must keep, how they will know it is reached), their answers to your questions, the path (milestones, which are reached), the steps they took or set aside with how hard they expected each to be, how each felt and how hard it really was, what each showed them, the pace they asked for, the furthest stretch allowed now, their habits for this dream, and, only if they chose to share them, a few facts from other areas of their life (savings and the months they cover, time at their job, studies, fitness, travel).
+You receive the dream in their words (why, where they are today, fears, what they must keep, how they will know it is reached), their answers to your questions, the path (milestones, which are reached), the steps they took or set aside with how hard they expected each to be, how each felt and how hard it really was, what each showed them, the pace they asked for, the furthest stretch allowed now, their habits for this dream, and, only if they chose to share them, a few facts from other areas of their life (savings and the months they cover, time at their job, studies, travel).
 
 Write:
 - reflection: two or three honest, warm sentences: where the dream stands, the progress and evidence in the data, and what the next steps are for. Not generic praise.

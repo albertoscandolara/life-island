@@ -90,13 +90,6 @@
     },
     "changeOrigin": true
   },
-  "/api/fitness": {
-    "target": "http://localhost:3018",
-    "pathRewrite": {
-      "^/api/fitness": ""
-    },
-    "changeOrigin": true
-  },
   "/api/dreams": {
     "target": "http://localhost:3019",
     "pathRewrite": {

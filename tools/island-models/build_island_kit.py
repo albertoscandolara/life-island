@@ -304,19 +304,6 @@ for i in range(3):
 flowers([(0.5, -0.35), (0.42, -0.45)])
 model("landmark-antenna")
 
-# Fitness: a running track round a field, with a finish arch and cones.
-box("grass", (0.92, 0.6, 0.02), (0, 0, G + 0.01), bevel=0.0)
-torus("tint", 0.48, 0.07, (0, 0, G + 0.02), scale=(1.15, 0.75, 0.2), seg=32)
-for x in (-0.18, 0.18):
-    box("foam", (0.04, 0.04, 0.5), (x, -0.42, G + 0.25), bevel=0.008)
-box("tint", (0.42, 0.05, 0.08), (0, -0.42, G + 0.5), bevel=0.012)
-box("foam", (0.03, 0.4, 0.008), (0, 0, G + 0.025), bevel=0.0)
-for x, y in ((-0.6, -0.4), (0.62, -0.35), (0.6, 0.38)):
-    cone("orange", 0.045, 0.12, (x, y, G + 0.06), v=10)
-for x in (-0.3, 0.3):
-    box("foam", (0.03, 0.18, 0.12), (x, 0.0, G + 0.08), bevel=0.006)
-model("landmark-track")
-
 # Goals: a small summit with a path and a flag on top.
 blob("rock", 0.5, (0, 0.05, G + 0.12), scale=(1.0, 0.9, 0.85), sub=2, jitter=0.12)
 blob("grass", 0.36, (0.05, 0.0, G + 0.32), scale=(1, 0.9, 0.7), sub=2, jitter=0.1)

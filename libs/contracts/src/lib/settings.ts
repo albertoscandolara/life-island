@@ -32,11 +32,6 @@ import { STUDY_RECALL_TOOL, STUDY_TEACH_BACK_TOOL } from './studies-recall.js';
 import { STUDY_CONCEPT_MAP_TOOL } from './studies-map.js';
 import { STUDY_BRIEF_TOOL } from './studies-brief.js';
 import {
-  FITNESS_WEEKLY_MINUTES_DEFAULT,
-  FITNESS_WEEKLY_MINUTES_SETTING,
-  FITNESS_WEIGHT_GOAL_SETTING,
-} from './fitness.js';
-import {
   SUBSCRIPTIONS_WARN_DAYS_DEFAULT,
   SUBSCRIPTIONS_WARN_DAYS_SETTING,
 } from './subscriptions.js';
@@ -185,13 +180,6 @@ export const AI_TOOL_MODULES = [
     emblem: '✈️',
     character: 'quetzal',
     service: 'svc-travel',
-  },
-  {
-    id: 'fitness',
-    name: 'Fitness',
-    emblem: '🏃',
-    character: 'galli',
-    service: 'svc-fitness',
   },
   {
     id: 'dreams',
@@ -885,32 +873,6 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
     ],
   },
   {
-    id: 'fitness.training-plan',
-    module: 'fitness',
-    name: 'Training plan',
-    description:
-      'Writes your training week from the workouts you logged, your weekly target, your sleep and the events ahead, with a safe build-up.',
-    unit: 'plan',
-    trigger: 'on-demand',
-    where: { app: 'island', path: '/fitness', label: 'Fitness · Plan' },
-    whenOff:
-      "The week is planned by Life Island's own rules: your target spread over the week, with an easy day after a hard one.",
-    defaultEnabled: true,
-    steps: [
-      {
-        id: 'plan',
-        label: 'Plan the week',
-        modelEnv: 'FITNESS_AI_MODEL',
-        defaultModel: 'claude-haiku-5-5',
-        effort: 'low',
-        maxTokens: 6000,
-        tools: [],
-        estimate: { inputTokens: 3500, outputTokens: 1500 },
-        always: true,
-      },
-    ],
-  },
-  {
     id: 'dreams.questions',
     module: 'dreams',
     name: 'Dream questions',
@@ -1121,7 +1083,6 @@ export const ISLAND_AREAS = [
   { id: 'money', emblem: '💶', name: 'Money' },
   { id: 'subscriptions', emblem: '📑', name: 'Contracts & subscriptions' },
   { id: 'travel', emblem: '✈️', name: 'Travel' },
-  { id: 'fitness', emblem: '🏃', name: 'Fitness' },
   { id: 'dreams', emblem: '🌄', name: 'Dreams' },
 ] as const;
 
@@ -1188,7 +1149,6 @@ const AI_SERVICES = [
   'svc-groceries',
   'svc-subscriptions',
   'svc-travel',
-  'svc-fitness',
   'svc-dreams',
 ] as const;
 
@@ -1512,34 +1472,6 @@ export const APP_SETTINGS: readonly AppSettingDefinition[] = [
       'svc-subscriptions',
     ),
     description: `How many days before the last day to cancel a contract the warning starts (${SUBSCRIPTIONS_WARN_DAYS_DEFAULT} unless you change it).`,
-  },
-  {
-    key: FITNESS_WEEKLY_MINUTES_SETTING,
-    group: 'Fitness',
-    label: 'Weekly active minutes',
-    description:
-      'The active minutes you aim for each week (the WHO suggests at least 150 moderate ones). Fitness measures your weeks and streak against it, and the training plan works within it.',
-    type: 'number',
-    min: 30,
-    max: 1500,
-    unit: 'minutes',
-    default: FITNESS_WEEKLY_MINUTES_DEFAULT,
-    scope: 'server',
-    usedBy: ['svc-fitness'],
-  },
-  {
-    key: FITNESS_WEIGHT_GOAL_SETTING,
-    group: 'Fitness',
-    label: 'Weight goal',
-    description:
-      'The weight you aim for, in kg. Fitness draws it on your weight chart and says how far you are. 0 means no goal.',
-    type: 'number',
-    min: 0,
-    max: 400,
-    unit: 'kg',
-    default: 0,
-    scope: 'server',
-    usedBy: ['svc-fitness'],
   },
 ];
 

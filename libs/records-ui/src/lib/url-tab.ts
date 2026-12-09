@@ -19,7 +19,7 @@ export interface UrlTab<T extends string> extends Signal<T> {
  * menu) opens that tab, though the page stays.
  *
  * ```ts
- * protected readonly tab = urlTab(['week', 'body', 'events'], 'week');
+ * protected readonly tab = urlTab(['overview', 'trips', 'spending'], 'overview');
  * ```
  * ```html
  * <li-tabs [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event)" />

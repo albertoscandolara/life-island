@@ -2,8 +2,6 @@ import {
   AGENDA_CATEGORY_LABELS,
   AGENDA_REPEAT_LABELS,
   GROCERY_CATEGORY_LABELS,
-  INTENSITY_LABELS,
-  WORKOUT_KIND_LABELS,
 } from '@life-island/contracts';
 import { localToday } from './format';
 import { liOptions, type LiField } from './record-dialog';
@@ -43,58 +41,6 @@ export const AGENDA_ITEM_FIELDS: readonly LiField[] = [
   { key: 'notes', label: 'Notes', type: 'textarea' },
 ];
 
-/** A workout in Fitness. */
-export const WORKOUT_FIELDS: readonly LiField[] = [
-  { key: 'date', label: 'Date', type: 'date', required: true },
-  {
-    key: 'kind',
-    label: 'What',
-    type: 'select',
-    required: true,
-    options: liOptions(WORKOUT_KIND_LABELS),
-  },
-  {
-    key: 'minutes',
-    label: 'Minutes',
-    type: 'number',
-    required: true,
-    min: 1,
-    max: 1440,
-  },
-  {
-    key: 'intensity',
-    label: 'How hard',
-    type: 'select',
-    required: true,
-    options: liOptions(INTENSITY_LABELS),
-    hint: 'Moderate: you can talk, not sing. Hard: only a few words.',
-  },
-  { key: 'distanceKm', label: 'Distance (km)', type: 'number', min: 0 },
-  { key: 'notes', label: 'Notes', type: 'textarea' },
-];
-
-/** A day's body numbers in Fitness: weight, waist, heart rate, sleep, steps. */
-export const MEASUREMENT_FIELDS: readonly LiField[] = [
-  { key: 'date', label: 'Date', type: 'date', required: true },
-  { key: 'weightKg', label: 'Weight (kg)', type: 'number', min: 1, max: 400 },
-  { key: 'waistCm', label: 'Waist (cm)', type: 'number', min: 10, max: 300 },
-  {
-    key: 'restingHr',
-    label: 'Resting heart rate',
-    type: 'number',
-    min: 20,
-    max: 220,
-  },
-  {
-    key: 'sleepHours',
-    label: 'Sleep (hours)',
-    type: 'number',
-    min: 0,
-    max: 24,
-  },
-  { key: 'steps', label: 'Steps', type: 'number', min: 0 },
-];
-
 /** A line of the Groceries shopping list. */
 export const SHOPPING_ITEM_FIELDS: readonly LiField[] = [
   { key: 'name', label: 'Item', type: 'text', required: true },
@@ -114,7 +60,7 @@ export const SHOPPING_ITEM_FIELDS: readonly LiField[] = [
   { key: 'done', label: 'In the cart', type: 'checkbox' },
 ];
 
-export type QuickAddId = 'reminder' | 'workout' | 'body' | 'shopping';
+export type QuickAddId = 'reminder' | 'shopping';
 
 /** Something the island's "Add" menu adds without opening its area. */
 export interface QuickAddKind {
@@ -172,38 +118,5 @@ export const QUICK_ADD_KINDS: readonly QuickAddKind[] = [
     defaults: (text) => ({ name: text ?? '', category: 'other' }),
     textKey: 'name',
     path: '/groceries',
-  },
-  {
-    id: 'workout',
-    label: 'A workout',
-    heading: 'Workout',
-    area: 'fitness',
-    emblem: '🏃',
-    base: '/api/fitness',
-    collection: 'workouts',
-    service: 'svc-fitness',
-    fields: WORKOUT_FIELDS,
-    defaults: () => ({
-      date: localToday(),
-      kind: 'walk',
-      intensity: 'moderate',
-      minutes: 30,
-    }),
-    textKey: null,
-    path: '/fitness',
-  },
-  {
-    id: 'body',
-    label: 'Your weight or sleep',
-    heading: 'Measurement',
-    area: 'fitness',
-    emblem: '⚖️',
-    base: '/api/fitness',
-    collection: 'measurements',
-    service: 'svc-fitness',
-    fields: MEASUREMENT_FIELDS,
-    defaults: () => ({ date: localToday() }),
-    textKey: null,
-    path: '/fitness?tab=body',
   },
 ];

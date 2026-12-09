@@ -156,7 +156,6 @@ export const DREAM_CONTEXT_AREAS = [
   'money',
   'work',
   'studies',
-  'fitness',
   'travel',
 ] as const;
 export type DreamContextArea = (typeof DREAM_CONTEXT_AREAS)[number];
@@ -182,11 +181,6 @@ export const DREAM_CONTEXT_SOURCES: Record<
     reads:
       'the learning paths you follow, your study time a week and the courses in progress',
   },
-  fitness: {
-    name: 'Fitness',
-    emblem: '🏃',
-    reads: 'your active minutes a week against your goal, and your sleep',
-  },
   travel: {
     name: 'Travel',
     emblem: '✈️',
@@ -198,13 +192,13 @@ export const DREAM_CONTEXT_SOURCES: Record<
 export const DREAM_DEFAULT_CONTEXT: Record<DreamArea, DreamContextArea[]> = {
   work: ['money', 'work', 'studies'],
   travel: ['money', 'travel'],
-  fitness: ['fitness'],
+  fitness: [],
   learning: ['studies', 'money'],
   money: ['money', 'work'],
   home: ['money'],
   relationships: [],
   creativity: ['studies'],
-  wellbeing: ['fitness'],
+  wellbeing: [],
   other: [],
 };
 
