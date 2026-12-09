@@ -18,7 +18,6 @@ export interface IslandModule {
     | 'allo'
     | 'diplo'
     | 'quetzal'
-    | 'galli'
     | 'ovi'
     | null;
   emblem: string;
@@ -48,7 +47,6 @@ export interface IslandModule {
     | 'coins'
     | 'antenna'
     | 'boat'
-    | 'track'
     | 'balloon';
 }
 
@@ -182,18 +180,6 @@ export const ISLAND_MODULES: readonly IslandModule[] = [
     attentionUrl: '/api/subscriptions/attention',
     landmark: 'antenna',
   },
-  {
-    id: 'fitness',
-    character: 'galli',
-    emblem: '🏃',
-    name: 'Fitness',
-    mission:
-      'Workouts as active minutes against a weekly goal, weight and sleep, the races ahead, and a training plan for the next weeks.',
-    path: '/fitness',
-    attentionUrl: '/api/fitness/attention',
-    landmark: 'track',
-  },
-
   {
     id: 'dreams',
     character: 'ovi',

@@ -30,8 +30,8 @@ class AreaRecords extends RecordsApi {
 }
 
 /**
- * The island's "Add" menu: a reminder, something to buy, a workout or your
- * weight, from any page, with the same form the area uses, and a link to see
+ * The island's "Add" menu: a reminder or something to buy, from any page,
+ * with the same form the area uses, and a link to see
  * it once it is saved. Search hands it what you typed ("Add “milk”").
  */
 @Component({

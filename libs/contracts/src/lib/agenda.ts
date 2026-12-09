@@ -134,7 +134,6 @@ export const DEADLINE_SOURCES = [
     path: '/subscriptions',
   },
   { module: 'travel', name: 'Travel', emblem: '✈️', path: '/travel' },
-  { module: 'fitness', name: 'Fitness', emblem: '🏃', path: '/fitness' },
   { module: 'dreams', name: 'Dreams', emblem: '🌄', path: '/dreams' },
   { module: 'taxes', name: '730 & taxes', emblem: '🦖', path: '/taxes/730' },
 ] as const;

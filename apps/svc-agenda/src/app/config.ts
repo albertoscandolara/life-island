@@ -68,7 +68,6 @@ export const LOCAL_AGENDA_SOURCES: Readonly<Record<string, string>> = {
   health: 'http://localhost:3014',
   subscriptions: 'http://localhost:3015',
   travel: 'http://localhost:3017',
-  fitness: 'http://localhost:3018',
   dreams: 'http://localhost:3019',
   taxes: 'http://localhost:3004',
   groceries: 'http://localhost:3003',

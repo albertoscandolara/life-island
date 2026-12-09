@@ -22,6 +22,13 @@
       "when": 1795823296059,
       "tag": "0002_paths_plans_and_proof",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797278400000,
+      "tag": "0003_drop-fitness-source",
+      "breakpoints": true
     }
   ]
 }

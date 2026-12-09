@@ -52,9 +52,6 @@
       "path": "./apps/svc-subscriptions"
     },
     {
-      "path": "./apps/svc-fitness"
-    },
-    {
       "path": "./apps/svc-dreams"
     },
     {

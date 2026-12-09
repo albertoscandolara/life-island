@@ -781,20 +781,6 @@ export class IslandScene {
         ).rotation.x = Math.PI;
         break;
       }
-      case 'track': {
-        // Fitness: a running track round a field.
-        const track = add(
-          this.mesh(new RingGeometry(0.45, 0.72, 20), tint),
-          0,
-          0.2,
-          0,
-        );
-        track.rotation.x = -Math.PI / 2;
-        add(this.mesh(new BoxGeometry(0.06, 0.6, 0.06), 'foam'), -0.22, 0.5, 0);
-        add(this.mesh(new BoxGeometry(0.06, 0.6, 0.06), 'foam'), 0.22, 0.5, 0);
-        add(this.mesh(new BoxGeometry(0.5, 0.05, 0.05), tint), 0, 0.78, 0);
-        break;
-      }
     }
 
     const rad = (angle * Math.PI) / 180;

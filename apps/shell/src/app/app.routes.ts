@@ -136,10 +136,8 @@ const islandRoutes: Route[] = [
     path: 'travel',
     loadChildren: remote('mfe-travel', './routes', 'TRAVEL_ROUTES'),
   },
-  {
-    path: 'fitness',
-    loadChildren: remote('mfe-fitness', './routes', 'FITNESS_ROUTES'),
-  },
+  // Fitness was removed: an old link lands on the island.
+  { path: 'fitness', redirectTo: '' },
   {
     path: 'dreams',
     loadChildren: remote('mfe-dreams', './routes', 'DREAMS_ROUTES'),
